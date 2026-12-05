@@ -403,10 +403,10 @@ const PRO_CARD_HTML = `<a href="https://TopDividendETFsPRO.com" target="_blank" 
 
 const FOOTER_HTML = `<footer><div class="container"><div class="footer-content">
   <div class="footer-links">
-    <a href="/terms.html">Terms of Use</a>
-    <a href="/privacy.html">Privacy Policy</a>
-    <a href="/faq.html">FAQ</a>
-    <a href="/disclaimer.html">Disclaimer</a>
+    <a href="/terms">Terms of Use</a>
+    <a href="/privacy">Privacy Policy</a>
+    <a href="/faq">FAQ</a>
+    <a href="/disclaimer">Disclaimer</a>
   </div>
   <div class="footer-disclaimer">
     This site is 100% free and for entertainment purposes only. All data is curated from public sources and may be inaccurate or delayed.
@@ -456,7 +456,7 @@ function matchupPage(a, b, relatedSlugs) {
   const [winner, loser] = aR >= bR ? [a, b] : [b, a];
   const [wR, lR] = aR >= bR ? [aR, bR] : [bR, aR];
   const slug = `${a.symbol.toLowerCase()}-vs-${b.symbol.toLowerCase()}`;
-  const canonicalPath = `/vs/${slug}.html`;
+  const canonicalPath = `/vs/${slug}`;
   const year = new Date().getFullYear();
   const updated = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
@@ -494,7 +494,7 @@ function matchupPage(a, b, relatedSlugs) {
     ? `<section class="section"><div class="container">
         <h2>Related ETF Comparisons</h2>
         <div class="related-grid">
-          ${relatedSlugs.map(r => `<a class="related-link" href="/vs/${r.slug}.html">${esc(r.label)}</a>`).join('\n          ')}
+          ${relatedSlugs.map(r => `<a class="related-link" href="/vs/${r.slug}">${esc(r.label)}</a>`).join('\n          ')}
         </div>
       </div></section>`
     : '';
@@ -503,7 +503,7 @@ function matchupPage(a, b, relatedSlugs) {
 <html lang="en">
 ${headBlock({ title, description, canonicalPath })}
 <body>
-<!-- NETWORK BAR --><style>.etr-net{background:#071513;border-bottom:1px solid rgba(52,211,153,.14);font:600 12.5px/1.2 'Sora',system-ui,-apple-system,sans-serif;position:relative;z-index:1001}.etr-net-in{max-width:1200px;margin:0 auto;padding:7px 20px;display:flex;align-items:center;gap:8px;overflow-x:auto;scrollbar-width:none;white-space:nowrap}.etr-net-in::-webkit-scrollbar{display:none}.etr-net-in>:first-child{margin-left:auto}.etr-net-in>:last-child{margin-right:auto}.etr-net-l{text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:#7d8f8a;font-size:10.5px;margin-right:4px;flex-shrink:0}.etr-net a{flex-shrink:0;display:inline-flex;align-items:center;padding:3px 10px;border:1px solid rgba(255,255,255,.16);border-radius:999px;color:#C9D3D0;text-decoration:none;transition:background .15s,color .15s,border-color .15s}.etr-net a:hover{background:#10B981;border-color:#10B981;color:#06231b}</style><div class="etr-net" role="navigation" aria-label="Our network"><div class="etr-net-in"><span class="etr-net-l">Our network</span><a href="https://topdividendetfs.com/" target="_blank" rel="noopener">TopDividendETFs.com</a><a href="https://weeklyetfs.com/" target="_blank" rel="noopener">WeeklyETFs.com</a><a href="https://monthlyetfs.com/" target="_blank" rel="noopener">MonthlyETFs.com</a><a href="https://growthetfs.com/" target="_blank" rel="noopener">GrowthETFs.com</a><a href="https://topetfs.com/" target="_blank" rel="noopener">TopETFs.com</a><a href="https://topdividendtools.com/" target="_blank" rel="noopener">TopDividendTools.com</a><a href="https://dividendprojection.com/" target="_blank" rel="noopener">DividendProjection.com</a><a href="https://photonicsetfs.com/" target="_blank" rel="noopener">PhotonicsETFs.com</a></div></div><!-- /NETWORK BAR -->
+<!-- NETWORK BAR --><style>.etr-net{background:#071513;border-bottom:1px solid rgba(52,211,153,.14);font:600 12.5px/1.2 'Sora',system-ui,-apple-system,sans-serif;position:relative;z-index:1001}.etr-net-in{max-width:1200px;margin:0 auto;padding:7px 20px;display:flex;align-items:center;gap:8px;overflow-x:auto;scrollbar-width:none;white-space:nowrap}.etr-net-in::-webkit-scrollbar{display:none}.etr-net-in>:first-child{margin-left:auto}.etr-net-in>:last-child{margin-right:auto}.etr-net-l{text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:#7d8f8a;font-size:10.5px;margin-right:4px;flex-shrink:0}.etr-net a{flex-shrink:0;display:inline-flex;align-items:center;padding:3px 10px;border:1px solid rgba(255,255,255,.16);border-radius:999px;color:#C9D3D0;text-decoration:none;transition:background .15s,color .15s,border-color .15s}.etr-net a:hover{background:#10B981;border-color:#10B981;color:#06231b}</style><div class="etr-net" role="navigation" aria-label="Our network"><div class="etr-net-in"><span class="etr-net-l">Our network</span><a href="https://topdividendetfs.com/" target="_blank" rel="noopener">TopDividendETFs.com</a><a href="https://weeklyetfs.com/" target="_blank" rel="noopener">WeeklyETFs.com</a><a href="https://monthlyetfs.com/" target="_blank" rel="noopener">MonthlyETFs.com</a><a href="https://growthetfs.com/" target="_blank" rel="noopener">GrowthETFs.com</a><a href="https://topetfs.com/" target="_blank" rel="noopener">TopETFs.com</a><a href="https://topdividendtools.com/" target="_blank" rel="noopener">TopDividendTools.com</a><a href="https://dividendprojection.com/" target="_blank" rel="noopener">DividendProjection.com</a></div></div><!-- /NETWORK BAR -->
 ${HEADER_HTML}
 <main>
   <section class="hero"><div class="container">
@@ -535,7 +535,7 @@ ${HEADER_HTML}
       </div>
     </div>
     <div class="cta-row">
-      <a class="btn btn-primary" href="/compare.html?tickers=${a.symbol},${b.symbol}">⚡ Open in Interactive Tool</a>
+      <a class="btn btn-primary" href="/compare?tickers=${a.symbol},${b.symbol}">⚡ Open in Interactive Tool</a>
       <a class="btn btn-outline" href="/vs/">Browse All Matchups</a>
     </div>
   </div></section>
@@ -598,15 +598,15 @@ function hubPage(pairs) {
 <html lang="en">
 ${headBlock({ title, description, canonicalPath: '/vs/' })}
 <body>
-<!-- NETWORK BAR --><style>.etr-net{background:#071513;border-bottom:1px solid rgba(52,211,153,.14);font:600 12.5px/1.2 'Sora',system-ui,-apple-system,sans-serif;position:relative;z-index:1001}.etr-net-in{max-width:1200px;margin:0 auto;padding:7px 20px;display:flex;align-items:center;gap:8px;overflow-x:auto;scrollbar-width:none;white-space:nowrap}.etr-net-in::-webkit-scrollbar{display:none}.etr-net-in>:first-child{margin-left:auto}.etr-net-in>:last-child{margin-right:auto}.etr-net-l{text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:#7d8f8a;font-size:10.5px;margin-right:4px;flex-shrink:0}.etr-net a{flex-shrink:0;display:inline-flex;align-items:center;padding:3px 10px;border:1px solid rgba(255,255,255,.16);border-radius:999px;color:#C9D3D0;text-decoration:none;transition:background .15s,color .15s,border-color .15s}.etr-net a:hover{background:#10B981;border-color:#10B981;color:#06231b}</style><div class="etr-net" role="navigation" aria-label="Our network"><div class="etr-net-in"><span class="etr-net-l">Our network</span><a href="https://topdividendetfs.com/" target="_blank" rel="noopener">TopDividendETFs.com</a><a href="https://weeklyetfs.com/" target="_blank" rel="noopener">WeeklyETFs.com</a><a href="https://monthlyetfs.com/" target="_blank" rel="noopener">MonthlyETFs.com</a><a href="https://growthetfs.com/" target="_blank" rel="noopener">GrowthETFs.com</a><a href="https://topetfs.com/" target="_blank" rel="noopener">TopETFs.com</a><a href="https://topdividendtools.com/" target="_blank" rel="noopener">TopDividendTools.com</a><a href="https://dividendprojection.com/" target="_blank" rel="noopener">DividendProjection.com</a><a href="https://photonicsetfs.com/" target="_blank" rel="noopener">PhotonicsETFs.com</a></div></div><!-- /NETWORK BAR -->
+<!-- NETWORK BAR --><style>.etr-net{background:#071513;border-bottom:1px solid rgba(52,211,153,.14);font:600 12.5px/1.2 'Sora',system-ui,-apple-system,sans-serif;position:relative;z-index:1001}.etr-net-in{max-width:1200px;margin:0 auto;padding:7px 20px;display:flex;align-items:center;gap:8px;overflow-x:auto;scrollbar-width:none;white-space:nowrap}.etr-net-in::-webkit-scrollbar{display:none}.etr-net-in>:first-child{margin-left:auto}.etr-net-in>:last-child{margin-right:auto}.etr-net-l{text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:#7d8f8a;font-size:10.5px;margin-right:4px;flex-shrink:0}.etr-net a{flex-shrink:0;display:inline-flex;align-items:center;padding:3px 10px;border:1px solid rgba(255,255,255,.16);border-radius:999px;color:#C9D3D0;text-decoration:none;transition:background .15s,color .15s,border-color .15s}.etr-net a:hover{background:#10B981;border-color:#10B981;color:#06231b}</style><div class="etr-net" role="navigation" aria-label="Our network"><div class="etr-net-in"><span class="etr-net-l">Our network</span><a href="https://topdividendetfs.com/" target="_blank" rel="noopener">TopDividendETFs.com</a><a href="https://weeklyetfs.com/" target="_blank" rel="noopener">WeeklyETFs.com</a><a href="https://monthlyetfs.com/" target="_blank" rel="noopener">MonthlyETFs.com</a><a href="https://growthetfs.com/" target="_blank" rel="noopener">GrowthETFs.com</a><a href="https://topetfs.com/" target="_blank" rel="noopener">TopETFs.com</a><a href="https://topdividendtools.com/" target="_blank" rel="noopener">TopDividendTools.com</a><a href="https://dividendprojection.com/" target="_blank" rel="noopener">DividendProjection.com</a></div></div><!-- /NETWORK BAR -->
 ${HEADER_HTML}
 <main>
   <section class="hero"><div class="container">
-    <a href="/compare.html" class="back-link">← Interactive Comparison Tool</a>
+    <a href="/compare" class="back-link">← Interactive Comparison Tool</a>
     <h1>ETF vs ETF: Every Comparison</h1>
     <p class="hero-subtitle">
       ${pairs.length} head-to-head ETF matchups, each compared by <strong>average annual total return since inception</strong>.
-      Pick a matchup or build your own in the <a href="/compare.html" style="color:var(--green-light);">interactive tool</a>.
+      Pick a matchup or build your own in the <a href="/compare" style="color:var(--green-light);">interactive tool</a>.
     </p>
     <p class="updated-tag">Updated ${updated}</p>
   </div></section>
@@ -616,7 +616,7 @@ ${HEADER_HTML}
   ${groups.map(g => `<section class="section"><div class="container">
     <h2>${esc(g)} Comparisons</h2>
     <div class="related-grid">
-      ${byFirst[g].map(p => `<a class="related-link" href="/vs/${p.slug}.html">${esc(p.a.symbol)} vs ${esc(p.b.symbol)}</a>`).join('\n      ')}
+      ${byFirst[g].map(p => `<a class="related-link" href="/vs/${p.slug}">${esc(p.a.symbol)} vs ${esc(p.b.symbol)}</a>`).join('\n      ')}
     </div>
   </div></section>`).join('\n')}
   <div class="container">${sponsorBannerHtml('bottom')}</div>
@@ -690,7 +690,7 @@ async function main() {
 
   // Sitemap
   const today = new Date().toISOString().slice(0, 10);
-  const urls = [`${BASE_URL}/vs/`, ...pairs.map(p => `${BASE_URL}/vs/${p.slug}.html`)];
+  const urls = [`${BASE_URL}/vs/`, ...pairs.map(p => `${BASE_URL}/vs/${p.slug}`)];
   const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map(u => `  <url><loc>${u}</loc><lastmod>${today}</lastmod><changefreq>daily</changefreq></url>`).join('\n')}

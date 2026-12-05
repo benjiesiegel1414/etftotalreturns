@@ -44,7 +44,7 @@ function urlFor(file) {
   const m = html.match(/<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']+)["']/i)
          || html.match(/<link[^>]+href=["']([^"']+)["'][^>]+rel=["']canonical["']/i);
   if (m && m[1].startsWith(SITE)) return m[1];
-  return file === 'index.html' ? SITE + '/' : `${SITE}/${file}`;
+  return file === 'index.html' ? SITE + '/' : `${SITE}/${file.replace(/\.html$/, '')}`;
 }
 
 // Local pages linked from the blog index

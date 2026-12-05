@@ -16,6 +16,10 @@ const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTxCiod-Cwry7E6
 
 const OUT_DIR = path.join(__dirname, 'etf');
 const SITE = 'https://etftotalreturns.com';
+const NETBAR = `<!-- NETWORK BAR --><style>.etr-net{background:#071513;border-bottom:1px solid rgba(52,211,153,.14);font:600 12.5px/1.2 'Sora',system-ui,-apple-system,sans-serif;position:relative;z-index:1001}.etr-net-in{max-width:1200px;margin:0 auto;padding:7px 20px;display:flex;align-items:center;gap:8px;overflow-x:auto;scrollbar-width:none;white-space:nowrap}.etr-net-in::-webkit-scrollbar{display:none}.etr-net-in>:first-child{margin-left:auto}.etr-net-in>:last-child{margin-right:auto}.etr-net-l{text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:#7d8f8a;font-size:10.5px;margin-right:4px;flex-shrink:0}.etr-net a{flex-shrink:0;display:inline-flex;align-items:center;padding:3px 10px;border:1px solid rgba(255,255,255,.16);border-radius:999px;color:#C9D3D0;text-decoration:none;transition:background .15s,color .15s,border-color .15s}.etr-net a:hover{background:#10B981;border-color:#10B981;color:#06231b}</style><div class="etr-net" role="navigation" aria-label="Our network"><div class="etr-net-in"><span class="etr-net-l">Our network</span><a href="https://topdividendetfs.com/" target="_blank" rel="noopener">TopDividendETFs.com</a><a href="https://weeklyetfs.com/" target="_blank" rel="noopener">WeeklyETFs.com</a><a href="https://monthlyetfs.com/" target="_blank" rel="noopener">MonthlyETFs.com</a><a href="https://growthetfs.com/" target="_blank" rel="noopener">GrowthETFs.com</a><a href="https://topetfs.com/" target="_blank" rel="noopener">TopETFs.com</a><a href="https://topdividendtools.com/" target="_blank" rel="noopener">TopDividendTools.com</a><a href="https://dividendprojection.com/" target="_blank" rel="noopener">DividendProjection.com</a></div></div><!-- /NETWORK BAR -->`;
+const SC_VER = '20261205';
+let TDE_ETFS = new Set();
+
 
 /* ═══════════════════════════════════════════════════════════════
    MATCHUP TICKERS
@@ -107,6 +111,12 @@ function annualizedFrom(totalReturn, inceptionStr) {
   const yrs = yearsSince(inceptionStr);
   if (isNaN(t) || isNaN(yrs)) return NaN;
   return (Math.pow(1 + t / 100, 1 / yrs) - 1) * 100;
+}
+
+function fmtAum(v) {
+  const n = num(v); if (isNaN(n)) return (v || '').trim();
+  const m = /b/i.test(v) ? n * 1000 : n; // sheet is in millions (e.g. 123445M)
+  return m >= 1000 ? '$' + (m / 1000).toFixed(1) + 'B' : '$' + Math.round(m) + 'M';
 }
 
 function fmtPct(v, dp = 2) {
@@ -355,7 +365,7 @@ function headerHtml() {
         <a href="/" class="logo">📈 ETF Total Returns</a>
         <div class="header-buttons">
           <a href="/vs/" class="matchups-btn">🥊 ETF Matchups</a>
-          <a href="/compare.html" class="compare-btn">⚖️ Compare ETFs</a>
+          <a href="/compare" class="compare-btn">⚖️ Compare ETFs</a>
           <a href="https://TopDividendETFsPRO.com" target="_blank" rel="noopener" class="premium-btn">🌟 Premium</a>
         </div>
       </div>
@@ -440,10 +450,10 @@ function footerHtml() {
           <a href="/">Home</a>
           <a href="/etf/">All ETFs</a>
           <a href="/vs/">ETF Comparisons</a>
-          <a href="/terms.html">Terms of Use</a>
-          <a href="/privacy.html">Privacy Policy</a>
-          <a href="/faq.html">FAQ</a>
-          <a href="/disclaimer.html">Disclaimer</a>
+          <a href="/terms">Terms of Use</a>
+          <a href="/privacy">Privacy Policy</a>
+          <a href="/faq">FAQ</a>
+          <a href="/disclaimer">Disclaimer</a>
         </div>
         <div class="footer-disclaimer">
           This site is 100% free and for entertainment purposes only. All data is curated from public sources and may be inaccurate or delayed. Not financial advice. Past performance does not guarantee future results.
@@ -454,119 +464,296 @@ function footerHtml() {
   </footer>`;
 }
 
+/* ───────────────── market data (Yahoo Finance, cached) ───────────────── */
+
+const DATA_DIR = path.join(__dirname, 'data', 'etf');
+const UA = { 'User-Agent': 'Mozilla/5.0 (compatible; ETFTotalReturns/1.0)' };
+
+async function fetchYahoo(sym) {
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?period1=0&period2=9999999999&interval=1d&events=div`;
+  for (let t = 1; t <= 3; t++) {
+    try {
+      const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(30000) });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json();
+      const res = j && j.chart && j.chart.result && j.chart.result[0];
+      if (!res || !res.timestamp) throw new Error('no data');
+      const q = res.indicators.quote[0].close, a = res.indicators.adjclose ? res.indicators.adjclose[0].adjclose : q;
+      const p = [];
+      res.timestamp.forEach((ts, i) => {
+        if (q[i] == null || a[i] == null) return;
+        const d = new Date(ts * 1000).toISOString().slice(0, 10);
+        if (p.length && p[p.length - 1][0] === d) p.pop();
+        p.push([d, +q[i].toFixed(4), +a[i].toFixed(5)]);
+      });
+      const dv = Object.values((res.events && res.events.dividends) || {})
+        .map(x => [new Date(x.date * 1000).toISOString().slice(0, 10), +x.amount.toFixed(6)])
+        .sort((x, y) => x[0].localeCompare(y[0]));
+      if (p.length < 5) throw new Error('too few rows');
+      return { p, d: dv };
+    } catch (err) {
+      if (t === 3) { console.log(`  Yahoo ${sym}: ${err.message}`); return null; }
+      await new Promise(r => setTimeout(r, 1500 * t));
+    }
+  }
+}
+
+async function loadMarketData(symbols) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  const out = {};
+  let fresh = 0, cached = 0;
+  const queue = symbols.slice();
+  async function worker() {
+    while (queue.length) {
+      const sym = queue.shift(), file = path.join(DATA_DIR, slug(sym) + '.json');
+      const got = await fetchYahoo(sym);
+      if (got) { fs.writeFileSync(file, JSON.stringify(got)); out[sym] = got; fresh++; }
+      else if (fs.existsSync(file)) { try { out[sym] = JSON.parse(fs.readFileSync(file, 'utf8')); cached++; } catch (e) {} }
+      await new Promise(r => setTimeout(r, 200));
+    }
+  }
+  await Promise.all(Array.from({ length: 5 }, worker));
+  console.log(`Market data: ${fresh} fresh, ${cached} from cache, ${symbols.length - fresh - cached} missing`);
+  return out;
+}
+
+const PER_YEAR = { weekly: 52, monthly: 12, quarterly: 4, 'semi-annually': 2, 'semi-annual': 2, semiannual: 2, annually: 1, annual: 1 };
+
+function computeStats(D, B, freq) {
+  if (!D || !D.p || D.p.length < 5) return null;
+  const P = D.p.map(r => ({ d: r[0], c: r[1], a: r[2] }));
+  const last = P[P.length - 1], prev = P[P.length - 2];
+  const dt = s => new Date(s + 'T12:00:00Z');
+  const back = days => { const t = dt(last.d); t.setUTCDate(t.getUTCDate() - days); return t.toISOString().slice(0, 10); };
+  const at = s => { let lo = 0, hi = P.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (P[m].d <= s) lo = m; else hi = m - 1; } return P[lo]; };
+  const BM = B && B.p ? new Map(B.p.map(r => [r[0], r[2]])) : new Map();
+  const bAt = s => { if (!B || !B.p) return null; let v = null; for (let i = B.p.length - 1; i >= 0; i--) { if (B.p[i][0] <= s) { v = B.p[i][2]; break; } } return v; };
+  const bLast = B && B.p ? B.p[B.p.length - 1][2] : null;
+  const y1 = P.filter(p => p.d >= back(365));
+  const hi = Math.max(...y1.map(p => p.c)), lo = Math.min(...y1.map(p => p.c));
+  const DV = (D.d || []).map(x => ({ d: x[0], x: x[1] }));
+  const ttm = DV.filter(x => x.d > back(365)).reduce((s, x) => s + x.x, 0);
+  const yrs = (dt(last.d) - dt(P[0].d)) / 31557600000;
+  const first = P[0];
+  const trInc = (last.a / first.a - 1) * 100, prInc = (last.c / first.c - 1) * 100;
+  const annInc = yrs > 1 ? (Math.pow(last.a / first.a, 1 / yrs) - 1) * 100 : NaN;
+  const per = [['1 Month', 31], ['3 Months', 92], ['YTD', 'ytd'], ['1 Year', 365], ['3 Years', 1096], ['5 Years', 1827], ['10 Years', 3653], ['Since Launch', 'max']]
+    .filter(([, k]) => k === 'max' || k === 'ytd' || back(k) >= first.d)
+    .map(([lab, k]) => {
+      const s = k === 'max' ? first : k === 'ytd' ? at((+last.d.slice(0, 4) - 1) + '-12-31') : at(back(k));
+      const y = (dt(last.d) - dt(s.d)) / 31557600000, an = v => y > 1.05 ? (Math.pow(1 + v / 100, 1 / y) - 1) * 100 : v;
+      const b0 = bAt(s.d);
+      return { lab, pr: an((last.c / s.c - 1) * 100), tr: an((last.a / s.a - 1) * 100), bm: b0 && bLast ? an((bLast / b0 - 1) * 100) : null };
+    });
+  const years = [];
+  const y0 = +first.d.slice(0, 4), yN = +last.d.slice(0, 4);
+  for (let y = y0; y <= yN; y++) {
+    const s = y === y0 ? first : at((y - 1) + '-12-31'), e = y === yN ? last : at(y + '-12-31');
+    years.push({ y, v: (e.a / s.a - 1) * 100, partial: y === y0 || y === yN });
+  }
+  const full = years.filter(x => !x.partial);
+  const best = full.length ? full.reduce((a, b) => b.v > a.v ? b : a) : null;
+  const worst = full.length ? full.reduce((a, b) => b.v < a.v ? b : a) : null;
+  const byYear = {}; DV.forEach(x => { const k = x.d.slice(0, 4); byYear[k] = (byYear[k] || 0) + x.x; });
+  const ly = String(yN - 1);
+  const g = n => byYear[ly] && byYear[String(yN - 1 - n)] && +String(yN - 1 - n) > y0 ? (Math.pow(byYear[ly] / byYear[String(yN - 1 - n)], 1 / n) - 1) * 100 : null;
+  const k = PER_YEAR[String(freq || '').toLowerCase()] || null;
+  const recentDivs = DV.slice(-12).reverse().map((x, i, arr) => {
+    const pv = DV[DV.length - 2 - i];
+    return { d: x.d, x: x.x, chg: pv ? (x.x / pv.x - 1) * 100 : null, yld: k ? x.x * k / at(x.d).c * 100 : null };
+  });
+  return {
+    last, prev, hi, lo, ttm, yrs, first, trInc, prInc, annInc, per, years, best, worst,
+    divCount: DV.length, totalPaid: DV.reduce((s, x) => s + x.x, 0), latestDiv: DV.length ? DV[DV.length - 1] : null,
+    g5: g(5), g10: g(10), recentDivs,
+    g10k: 10000 * last.a / first.a, g10kPrice: 10000 * last.c / first.c
+  };
+}
+
+/* ───────────────────── related links (more to click) ───────────────────── */
+
+let VS_FILES = null;
+function matchupsFor(sym) {
+  if (!VS_FILES) {
+    const dir = path.join(__dirname, 'vs');
+    VS_FILES = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => /-vs-/.test(f) && f.endsWith('.html')).map(f => f.slice(0, -5)) : [];
+  }
+  const s = slug(sym);
+  return VS_FILES.filter(f => { const [a, b] = f.split('-vs-'); return a === s || b === s; })
+    .map(f => { const [a, b] = f.split('-vs-'); return { slug: f, other: (a === s ? b : a).toUpperCase() }; });
+}
+
+let ARTICLES = null;
+function articlesFor(sym) {
+  if (!ARTICLES) {
+    ARTICLES = fs.readdirSync(__dirname).filter(f => f.endsWith('.html') && !/^(index|blog|compare|faq|terms|privacy|disclaimer|404)\.html$/.test(f)).map(f => {
+      const h = fs.readFileSync(path.join(__dirname, f), 'utf8');
+      const t = (h.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || f;
+      return { url: '/' + f.slice(0, -5), tokens: f.slice(0, -5).split('-'), title: t.replace(/\s*\|.*$/, '').replace(/&amp;/g, '&').trim() };
+    });
+  }
+  const s = slug(sym);
+  return ARTICLES.filter(a => a.tokens.includes(s));
+}
+
+const miniCard = (x, note) => `<a class="sc-mini" href="/etf/${slug(x.symbol)}"><span class="sc-mt">${esc(x.symbol)}<em class="g-${x.grade.tone}">${x.grade.letter}</em></span><span class="sc-mn">${esc(x.name)}</span><span class="sc-mf"><span>${esc(x.yieldRaw)} yield</span><span class="${x.annual >= 0 ? 'up' : 'dn'}">${fmtPct(x.annual, 1)}/yr</span></span>${note ? `<span class="sc-mx">${note}</span>` : ''}</a>`;
+const chip = (href, label, ext) => `<a class="sc-chip" href="${href}"${ext ? ' target="_blank" rel="noopener"' : ''}>${label}</a>`;
+const strip = (title, inner, cls) => `<section class="sc-strip${cls ? ' ' + cls : ''}"><div class="sc-sh">${title}</div>${inner}</section>`;
+
 /* ─────────────────── scorecard page builder ──────────────────── */
 
-function buildEtfPage(e, all) {
-  const s = slug(e.symbol);
-  const url = `${SITE}/etf/${s}.html`;
+function buildEtfPage(e, all, M) {
+  const s = slug(e.symbol), S = e.symbol;
+  const url = `${SITE}/etf/${s}`;
   const g = e.grade;
   const yrs = yearsSince(e.inception);
+  const st = computeStats(M[S], M.VOO, e.freq);
+  const money = (v, dp = 2) => '$' + Number(v).toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+  const pc = (v, dp = 2) => v == null || isNaN(v) ? '&ndash;' : (v >= 0 ? '+' : '') + v.toFixed(dp) + '%';
+  const cls = v => v == null || isNaN(v) ? '' : v >= 0 ? 'up' : 'dn';
+  const fd = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  const ranked = all.slice().sort((a, b) => a.rank - b.rank);
+  const used = new Set([S]);
+  const pick = (arr, n) => { const o = []; for (const x of arr) { if (o.length >= n) break; if (!used.has(x.symbol)) { used.add(x.symbol); o.push(x); } } return o; };
 
-  /* --- head-to-head matchups (only tickers that have /vs/ pages) --- */
-  let vsCards = '';
-  if (VS_TICKERS.includes(e.symbol.toUpperCase())) {
-    const me = e.symbol.toUpperCase();
-    const opponents = VS_TICKERS.filter(t => t !== me).slice(0, 24);
-    vsCards = opponents.map(op => {
-      const pair = [me.toLowerCase(), op.toLowerCase()].sort();
-      return `<a class="vs-card" href="/vs/${pair[0]}-vs-${pair[1]}.html">
-        <span class="pair">${esc(me)} vs ${esc(op)}</span><span class="go">→</span></a>`;
-    }).join('\n');
-  }
+  /* --- related: matchups, rank neighbors, beaters, issuer, frequency, grade, articles, network --- */
+  const mus = matchupsFor(S);
+  const muChips = mus.slice(0, 10).map(m => chip(`/vs/${m.slug}`, `${esc(S)} vs ${esc(m.other)}`)).join('');
+  const neighbors = ranked.filter(x => x.symbol !== S && Math.abs(x.rank - e.rank) <= 2).sort((a, b) => a.rank - b.rank);
+  const beaters = pick(all.filter(x => x.symbol !== S && yearsSince(x.inception) >= 1 && !isNaN(x.annual) && !isNaN(e.annual) && x.annual > e.annual && !isNaN(x.yieldNum) && !isNaN(e.yieldNum) && x.yieldNum >= e.yieldNum * 0.75)
+    .sort((a, b) => b.score - a.score || b.annual - a.annual), 4);
+  const higherYield = beaters.length ? [] : pick(all.filter(x => x.symbol !== S && !isNaN(x.yieldNum) && x.yieldNum > e.yieldNum && x.score >= e.score)
+    .sort((a, b) => b.score - a.score), 4);
+  const issuerPeers = all.filter(x => x.symbol !== S && e.provider && x.provider === e.provider).sort((a, b) => b.score - a.score);
+  const freqPeers = pick(all.filter(x => x.symbol !== S && e.freq && x.freq === e.freq && !isNaN(x.yieldNum) && !isNaN(e.yieldNum) && Math.abs(x.yieldNum - e.yieldNum) <= Math.max(1.5, e.yieldNum * 0.4))
+    .sort((a, b) => b.score - a.score), 4);
+  const gradePeers = all.filter(x => x.symbol !== S && x.grade.letter === g.letter).sort((a, b) => b.score - a.score).slice(0, 14);
+  const arts = articlesFor(S);
+  const net = [];
+  if (TDE_ETFS.has(s)) net.push(chip(`https://topdividendetfs.com/etfs/${s}`, `${esc(S)} on TopDividendETFs &rarr;`, 1));
+  if (TDE_ETFS.has(s)) net.push(chip(`https://topdividendetfs.com/etfs/${s}/dividend-history`, `${esc(S)} dividend history &rarr;`, 1));
+  if (/weekly/i.test(e.freq)) net.push(chip('https://weeklyetfs.com/', 'More weekly payers on WeeklyETFs &rarr;', 1));
+  if (/monthly/i.test(e.freq)) net.push(chip('https://monthlyetfs.com/', 'More monthly payers on MonthlyETFs &rarr;', 1));
+  net.push(chip('https://dividendprojection.com/', `Project your ${esc(S)} income &rarr;`, 1));
 
-  const vsSection = vsCards ? `<section class="section">
-    <h2 class="sec-title">🥊 ${esc(e.symbol)} Head-to-Head</h2>
-    <p class="sec-sub">See how ${esc(e.symbol)} stacks up against the funds investors compare it with most, measured on average annual total return since inception.</p>
-    <div class="vs-grid">${vsCards}</div>
+  /* --- head-to-head section (every existing matchup) --- */
+  const vsSection = mus.length ? `<section class="section" id="h2h">
+    <h2 class="sec-title">🥊 ${esc(S)} Head-to-Head</h2>
+    <p class="sec-sub">Every ${esc(S)} matchup we've built, measured on average annual total return since inception.</p>
+    <div class="vs-grid">${mus.map(m => `<a class="vs-card" href="/vs/${m.slug}"><span class="pair">${esc(S)} vs ${esc(m.other)}</span><span class="go">→</span></a>`).join('\n')}</div>
     <p style="margin-top:20px"><a href="/vs/" class="compare-btn">Browse all 300+ ETF matchups →</a></p>
-  </section>` : `<section class="section">
-    <h2 class="sec-title">🥊 Compare ETFs Head-to-Head</h2>
-    <p class="sec-sub">Put ${esc(e.symbol)} up against another fund on total return, yield, and annualized performance.</p>
-    <p><a href="/vs/" class="compare-btn">Browse all 300+ ETF matchups →</a></p>
+  </section>` : `<section class="section" id="h2h">
+    <h2 class="sec-title">🥊 Compare ${esc(S)} Head-to-Head</h2>
+    <p class="sec-sub">Put ${esc(S)} up against another fund on total return, yield and annualized performance.</p>
+    <p><a href="/compare?tickers=${esc(S)}" class="compare-btn">Compare ${esc(S)} in the interactive tool →</a> &nbsp; <a href="/vs/" class="matchups-btn">Browse all matchups</a></p>
   </section>`;
 
   /* --- similar yield band --- */
   const band = isNaN(e.yieldNum) ? null : (e.yieldNum < 3 ? [0, 3] : e.yieldNum < 6 ? [3, 6] : e.yieldNum < 10 ? [6, 10] : [10, 999]);
-  const similar = band ? all.filter(x => x.symbol !== e.symbol && !isNaN(x.yieldNum) && x.yieldNum >= band[0] && x.yieldNum < band[1])
-    .sort((a, b) => (b.score - a.score)).slice(0, 12) : [];
-
+  const similar = band ? all.filter(x => x.symbol !== S && !isNaN(x.yieldNum) && x.yieldNum >= band[0] && x.yieldNum < band[1]).sort((a, b) => (b.score - a.score)).slice(0, 12) : [];
+  const peerRow = x => `<tr onclick="location.href='/etf/${slug(x.symbol)}'"><td><a href="/etf/${slug(x.symbol)}">${esc(x.symbol)}</a></td><td class="peer-name">${esc(x.name)}</td><td class="c">${esc(x.yieldRaw)}</td><td class="c ${x.annual >= 0 ? 'pos' : 'neg'}">${fmtPct(x.annual)}</td><td class="c gold"><strong>${x.grade.letter}</strong></td></tr>`;
   const similarSection = similar.length ? `<section class="section">
-    <h2 class="sec-title">💵 Similar Yield to ${esc(e.symbol)}</h2>
+    <h2 class="sec-title">💵 Similar Yield to ${esc(S)}</h2>
     <p class="sec-sub">Other funds paying in the ${band[1] === 999 ? '10%+' : band[0] + '–' + band[1] + '%'} range, ranked by our scorecard.</p>
-    <div class="panel" style="padding:8px 20px">
-      <table class="peer-table">
-        <thead><tr><th>Symbol</th><th>Name</th><th class="c">Yield</th><th class="c">Annualized</th><th class="c">Grade</th></tr></thead>
-        <tbody>
-        ${similar.map(x => `<tr onclick="location.href='/etf/${slug(x.symbol)}.html'">
-          <td><a href="/etf/${slug(x.symbol)}.html">${esc(x.symbol)}</a></td>
-          <td class="peer-name">${esc(x.name)}</td>
-          <td class="c">${esc(x.yieldRaw)}</td>
-          <td class="c ${x.annual >= 0 ? 'pos' : 'neg'}">${fmtPct(x.annual)}</td>
-          <td class="c gold"><strong>${x.grade.letter}</strong></td></tr>`).join('\n')}
-        </tbody>
-      </table>
-    </div>
+    <div class="panel" style="padding:8px 20px;overflow-x:auto"><table class="peer-table"><thead><tr><th>Symbol</th><th>Name</th><th class="c">Yield</th><th class="c">Annualized</th><th class="c">Grade</th></tr></thead><tbody>${similar.map(peerRow).join('')}</tbody></table></div>
   </section>` : '';
-
-  /* --- top performers --- */
-  const top = all.filter(x => x.symbol !== e.symbol && !isNaN(x.annual))
-    .sort((a, b) => b.annual - a.annual).slice(0, 15);
-
+  const top = all.filter(x => x.symbol !== S && !isNaN(x.annual)).sort((a, b) => b.annual - a.annual).slice(0, 10);
   const topSection = `<section class="section">
     <h2 class="sec-title">🏆 Highest Annualized Returns</h2>
     <p class="sec-sub">The strongest average annual total returns since inception across every fund we track.</p>
-    <div class="panel" style="padding:8px 20px">
-      <table class="peer-table">
-        <thead><tr><th>#</th><th>Symbol</th><th>Name</th><th class="c">Yield</th><th class="c">Annualized</th></tr></thead>
-        <tbody>
-        ${top.map((x, i) => `<tr onclick="location.href='/etf/${slug(x.symbol)}.html'">
-          <td class="c" style="color:var(--text-muted)">${i + 1}</td>
-          <td><a href="/etf/${slug(x.symbol)}.html">${esc(x.symbol)}</a></td>
-          <td class="peer-name">${esc(x.name)}</td>
-          <td class="c">${esc(x.yieldRaw)}</td>
-          <td class="c ${x.annual >= 0 ? 'pos' : 'neg'}">${fmtPct(x.annual)}</td></tr>`).join('\n')}
-        </tbody>
-      </table>
-    </div>
+    <div class="panel" style="padding:8px 20px;overflow-x:auto"><table class="peer-table"><thead><tr><th>#</th><th>Symbol</th><th>Name</th><th class="c">Yield</th><th class="c">Annualized</th></tr></thead><tbody>
+    ${top.map((x, i) => `<tr onclick="location.href='/etf/${slug(x.symbol)}'"><td class="c" style="color:var(--text-muted)">${i + 1}</td><td><a href="/etf/${slug(x.symbol)}">${esc(x.symbol)}</a></td><td class="peer-name">${esc(x.name)}</td><td class="c">${esc(x.yieldRaw)}</td><td class="c ${x.annual >= 0 ? 'pos' : 'neg'}">${fmtPct(x.annual)}</td></tr>`).join('')}
+    </tbody></table></div>
   </section>`;
+  const azChips = all.filter(x => x.symbol !== S).map(x => `<a class="az-chip" href="/etf/${slug(x.symbol)}">${esc(x.symbol)}</a>`).join('');
 
-  /* --- A-Z chips --- */
-  const azChips = all.filter(x => x.symbol !== e.symbol)
-    .map(x => `<a class="az-chip" href="/etf/${slug(x.symbol)}.html">${esc(x.symbol)}</a>`).join('');
-
-  /* --- FAQ + schema --- */
+  /* --- FAQ --- */
   const faqs = [
-    { q: `What is the dividend yield of ${e.symbol}?`,
-      a: `${e.symbol} currently shows a distribution yield of ${e.yieldRaw || 'N/A'}. Yield reflects the most recent distribution annualized and can change with every payment.` },
-    { q: `What is the total return of ${e.symbol} since inception?`,
-      a: `${e.symbol} has returned ${e.totalRaw || 'N/A'} in total since it launched${e.inception && e.inception !== 'N/A' ? ' on ' + e.inception : ''}, which works out to roughly ${fmtPct(e.annual)} per year on average.` },
-    { q: `Is the ${e.symbol} yield sustainable?`,
-      a: verdictFor(e) + ' A distribution rate that runs persistently ahead of total return generally means capital is being returned rather than earned.' },
-    { q: `How is the ${e.symbol} grade calculated?`,
-      a: `Our ${g.letter} grade combines three things: annualized total return (50 points), cumulative total return since inception (25 points), and whether annualized return keeps pace with the distribution rate (25 points). ${e.symbol} scored ${e.score} out of 100. This is our opinion only, not investment advice.` }
+    { q: `What is the dividend yield of ${S}?`, a: `${S} currently shows a distribution yield of ${e.yieldRaw || 'N/A'}.${st && st.ttm ? ` Over the last 12 months it paid $${st.ttm.toFixed(3)} per share.` : ''} Yield reflects recent distributions and can change with every payment.` },
+    { q: `What is the total return of ${S} since inception?`, a: `${S} has returned ${e.totalRaw || 'N/A'} in total since it launched${e.inception && e.inception !== 'N/A' ? ' on ' + e.inception : ''}, which works out to roughly ${fmtPct(e.annual)} per year on average.` }
+  ];
+  if (st && st.latestDiv) faqs.push({ q: `How much has ${S} paid in dividends?`, a: `${S}'s most recent distribution was $${st.latestDiv.x.toFixed(4)} per share (ex-date ${fd(st.latestDiv.d)}). It has paid ${st.divCount} distributions totaling about $${st.totalPaid.toFixed(2)} per share in our price history.${st.g5 != null ? ` Its annual payout grew about ${st.g5.toFixed(1)}% a year over the last five years.` : ''}` });
+  if (st && st.best) faqs.push({ q: `What was ${S}'s best year?`, a: `${S}'s best full calendar year was ${st.best.y}, with a total return of ${st.best.v >= 0 ? '+' : ''}${st.best.v.toFixed(1)}% including reinvested dividends. Its worst was ${st.worst.y} at ${st.worst.v >= 0 ? '+' : ''}${st.worst.v.toFixed(1)}%.` });
+  faqs.push({ q: `Is the ${S} yield sustainable?`, a: verdictFor(e) + ' A distribution rate that runs persistently ahead of total return generally means capital is being returned rather than earned.' });
+  faqs.push({ q: `How is the ${S} grade calculated?`, a: `Our ${g.letter} grade combines three things: annualized total return (50 points), cumulative total return since inception (25 points), and whether annualized return keeps pace with the distribution rate (25 points). ${S} scored ${e.score} out of 100. This is our opinion only, not investment advice.` });
+
+  const faqSchema = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqs.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) };
+  const breadcrumbSchema = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: SITE + '/' }, { '@type': 'ListItem', position: 2, name: 'ETFs', item: SITE + '/etf/' }, { '@type': 'ListItem', position: 3, name: S, item: url }] };
+
+  const title = `${S} ETF Scorecard — Yield ${e.yieldRaw || 'N/A'}, Total Return ${e.totalRaw || 'N/A'} | ETF Total Returns`;
+  const desc = `${S} (${e.name}) scorecard: ${e.yieldRaw || 'N/A'} yield, ${e.totalRaw || 'N/A'} total return since inception, ${fmtPct(e.annual)} annualized. Grade ${g.letter}. Price chart, dividend history, income calculator and head-to-head comparisons.`;
+
+  /* --- data-driven blocks --- */
+  const chg = st ? st.last.c - st.prev.c : 0;
+  const statCells = [
+    ['Price', st ? money(st.last.c) : '&ndash;'],
+    ['Distribution Yield', esc(e.yieldRaw || 'N/A')],
+    ['Last 12 Mo. Dividends', st && st.ttm ? money(st.ttm, 3) + '<small> /share</small>' : '&ndash;'],
+    ['Expense Ratio', esc(e.er || 'N/A')],
+    ['Assets (AUM)', esc(e.aum || 'N/A')],
+    ['Inception', esc(e.inception || 'N/A')],
+    ['Total Return', `<span class="${e.totalNum >= 0 ? 'up' : 'dn'}">${esc(e.totalRaw || 'N/A')}</span><small> since launch</small>`],
+    ['Annualized', `<span class="${cls(e.annual)}">${fmtPct(e.annual)}</span><small> /yr</small>`],
+    ['Payouts', esc(e.freq || 'N/A')],
+    ['Price Decay', /^no/i.test(e.decay) ? 'None <small>&#10003;</small>' : /^yes/i.test(e.decay) ? '<span class="dn">Yes</span>' : esc(e.decay || 'N/A')],
+    ['Tax Grade', esc(e.tax || 'N/A')],
+    st ? ['52-Week Range', `<span style="font-size:14px">${money(st.lo)} &ndash; ${money(st.hi)}</span><div class="sc-rng"><i style="left:${st.hi > st.lo ? ((st.last.c - st.lo) / (st.hi - st.lo) * 100).toFixed(1) : 50}%"></i></div>`] : ['Scorecard Rank', `#${e.rank} <small>of ${all.length}</small>`]
   ];
 
-  const faqSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: faqs.map(f => ({
-      '@type': 'Question', name: f.q,
-      acceptedAnswer: { '@type': 'Answer', text: f.a }
-    }))
-  };
+  const chartCard = st ? `<section class="sc-card" id="chart">
+    <div class="sc-ch"><div><h2>${esc(S)} Price Chart</h2><div class="sc-sub" id="chSub">Daily closing price</div></div>
+      <div class="sc-tabs" id="mode"><button aria-pressed="true" data-m="price">Price</button><button aria-pressed="false" data-m="tr">Total Return</button>${S !== 'VOO' && M.VOO ? '<button aria-pressed="false" data-m="voo">vs $VOO</button>' : ''}</div></div>
+    <div class="sc-head" id="chHead"></div><div class="sc-legend" id="chLeg"></div>
+    <div class="sc-box" id="cbox"><svg id="csvg" viewBox="0 0 1000 340" role="img" aria-label="${esc(S)} price chart"></svg><div class="sc-tip" id="ctip"></div></div>
+    <div class="sc-ch" style="margin:10px 0 0"><div class="sc-tabs" id="rng">${['1M', '6M', 'YTD', '1Y', '3Y', '5Y', 'MAX'].filter(r => r === 'MAX' || r === '1M' || r === '6M' || r === 'YTD' || st.yrs >= { '1Y': 0.9, '3Y': 2.5, '5Y': 4.5 }[r]).map(r => `<button data-r="${r}" aria-pressed="${r === (st.yrs >= 0.9 ? '1Y' : 'MAX')}">${r === 'MAX' ? 'Max' : r}</button>`).join('')}</div><div class="sc-note" style="margin:0">Total return assumes every dividend is reinvested.</div></div>
+  </section>
+  <div class="sc-callout"><b>Why total return matters:</b> since ${fd(st.first.d)}, ${esc(S)}'s share price is ${st.prInc >= 0 ? 'up' : 'down'} ${Math.abs(st.prInc).toFixed(0)}%, but with dividends reinvested investors ${st.trInc >= 0 ? 'made' : 'lost'} ${Math.abs(st.trInc).toFixed(0)}%. ${st.trInc - st.prInc > 0 ? `Dividends added ${(st.trInc - st.prInc).toFixed(0)} percentage points on top of the price move.` : ''}</div>` : '';
 
-  const breadcrumbSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'BreadcrumbList',
-    itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Home', item: SITE + '/' },
-      { '@type': 'ListItem', position: 2, name: 'ETFs', item: SITE + '/etf/' },
-      { '@type': 'ListItem', position: 3, name: e.symbol, item: url }
-    ]
-  };
+  const perfCard = st ? `<section class="sc-card" id="perf">
+    <div class="sc-ch"><div><h2>${esc(S)} Performance</h2><div class="sc-sub">Price return vs. total return with dividends reinvested. Periods over 1 year are annualized.</div></div></div>
+    <div class="sc-tw"><table class="sc-t"><thead><tr><th>Period</th><th>Price return</th><th>Total return</th>${M.VOO && S !== 'VOO' ? '<th>$VOO total return</th>' : ''}<th>Added by dividends</th></tr></thead><tbody>
+    ${st.per.map(r => `<tr><td>${r.lab}</td><td class="${cls(r.pr)}">${pc(r.pr)}</td><td class="${cls(r.tr)}">${pc(r.tr)}</td>${M.VOO && S !== 'VOO' ? `<td class="${cls(r.bm)}">${pc(r.bm)}</td>` : ''}<td>${pc(r.tr - r.pr)}</td></tr>`).join('')}
+    </tbody></table></div></section>` : '';
 
-  const title = `${e.symbol} ETF Scorecard — Yield ${e.yieldRaw || 'N/A'}, Total Return ${e.totalRaw || 'N/A'} | ETF Total Returns`;
-  const desc = `${e.symbol} (${e.name}) scorecard: ${e.yieldRaw || 'N/A'} yield, ${e.totalRaw || 'N/A'} total return since inception, ${fmtPct(e.annual)} annualized. Grade ${g.letter}. Free income calculator and head-to-head comparisons.`;
+  const yearsCard = st && st.years.length > 1 ? `<section class="sc-card" id="years">
+    <div class="sc-ch"><div><h2>${esc(S)} Returns by Year</h2><div class="sc-sub">Calendar-year total return, dividends reinvested${st.best ? `. Best year: ${st.best.y} (${pc(st.best.v, 1)}). Worst: ${st.worst.y} (${pc(st.worst.v, 1)}).` : ''}</div></div></div>
+    <div class="sc-box" id="ybox"><svg id="ysvg" data-h="260" viewBox="0 0 1000 260" role="img" aria-label="${esc(S)} total return by year"></svg><div class="sc-tip" id="ytip"></div></div>
+  </section>` : '';
+
+  const divCard = st && st.divCount ? `<section class="sc-card" id="divs">
+    <div class="sc-ch"><div><h2>${esc(S)} Dividend History</h2><div class="sc-sub">Every payout, split-adjusted</div></div>
+      <div class="sc-tabs" id="dmode"><button aria-pressed="true" data-d="pay">Each payout</button><button aria-pressed="false" data-d="yr">Per year</button></div></div>
+    <div class="sc-head"><div>Latest payout<b>${money(st.latestDiv.x, 4)}</b></div><div>Last 12 months<b>${money(st.ttm, 3)}</b></div>${st.g5 != null ? `<div>5-yr dividend growth<b class="${cls(st.g5)}">${pc(st.g5, 1)}/yr</b></div>` : ''}${st.g10 != null ? `<div>10-yr dividend growth<b class="${cls(st.g10)}">${pc(st.g10, 1)}/yr</b></div>` : ''}<div>Total paid<b>${money(st.totalPaid)}</b></div></div>
+    <div class="sc-box" id="dbox"><svg id="dsvg" data-h="250" viewBox="0 0 1000 250" role="img" aria-label="${esc(S)} dividend history chart"></svg><div class="sc-tip" id="dtip"></div></div>
+    <div class="sc-tw" style="margin-top:14px"><table class="sc-t"><thead><tr><th>Ex-date</th><th>Amount</th><th>Change</th>${st.recentDivs[0] && st.recentDivs[0].yld != null ? '<th>Annualized yield then</th>' : ''}</tr></thead><tbody>
+    ${st.recentDivs.map(x => `<tr><td>${fd(x.d)}</td><td class="mono">${money(x.x, 4)}</td><td class="${cls(x.chg)}">${pc(x.chg, 1)}</td>${x.yld != null ? `<td>${x.yld.toFixed(2)}%</td>` : ''}</tr>`).join('')}
+    </tbody></table></div>
+    <div class="sc-note">Amounts are split-adjusted. Source: Yahoo Finance. Data may be delayed.</div>
+  </section>` : '';
+
+  const growthScore = `<div class="sc-grid2">
+  ${st ? `<section class="sc-card" id="growth"><h2>Growth of $10,000</h2><div class="sc-sub">Invested at the first close on ${fd(st.first.d)}, through ${fd(st.last.d)}.</div>
+    <div class="sc-head" style="margin-top:14px"><div>With dividends reinvested<b class="${cls(st.g10k - 10000)}">$${Math.round(st.g10k).toLocaleString()}</b></div><div>Price only, dividends spent<b style="color:var(--sc-gold)">$${Math.round(st.g10kPrice).toLocaleString()}</b></div></div>
+    <div class="sc-note">${st.g10k > st.g10kPrice ? `Reinvesting the dividends added about $${Math.round(st.g10k - st.g10kPrice).toLocaleString()} compared with spending them. ` : ''}Before taxes. Fund expenses are already reflected in the price.</div></section>` : ''}
+  <section class="sc-card" id="score"><h2>How ${esc(S)} Scored</h2><div class="sc-sub">We grade on total return, not headline yield.</div>
+    <div class="sc-row"><div class="sc-lab"><span>Annualized return strength</span><span class="mono">${e.parts.ret} / 50</span></div><div class="sc-bar"><i style="width:${(e.parts.ret / 50 * 100).toFixed(0)}%"></i></div><div class="sc-ex">Average yearly total return of ${fmtPct(e.annual)} since inception.</div></div>
+    <div class="sc-row"><div class="sc-lab"><span>Total return since launch</span><span class="mono">${e.parts.tot} / 25</span></div><div class="sc-bar"><i style="width:${(e.parts.tot / 25 * 100).toFixed(0)}%"></i></div><div class="sc-ex">${esc(e.totalRaw || 'N/A')} in total return since the fund launched.</div></div>
+    <div class="sc-row"><div class="sc-lab"><span>Yield backed by returns</span><span class="mono">${e.parts.sus} / 25</span></div><div class="sc-bar"><i style="width:${(e.parts.sus / 25 * 100).toFixed(0)}%"></i></div><div class="sc-ex">Compares the ${esc(e.yieldRaw || 'N/A')} distribution rate against ${fmtPct(e.annual)} annualized return. Higher is healthier.</div></div>
+    <p style="margin-top:12px"><a class="sc-link" href="/etf/">See all ${all.length} scorecards ranked &rarr;</a></p>
+  </section></div>`;
+
+  /* --- interleaved "keep exploring" strips --- */
+  const sCompare = (muChips || true) ? strip(`Compare ${esc(S)}`, `<div class="sc-chips">${muChips}${chip(`/compare?tickers=${esc(S)}`, `Build your own ${esc(S)} comparison &rarr;`)}</div>`) : '';
+  const sRank = neighbors.length ? strip(`${esc(S)} ranks #${e.rank} of ${all.length}. Funds ranked next to it`, `<div class="sc-cards">${neighbors.map(x => miniCard(x, `#${x.rank} overall`)).join('')}</div>`) : '';
+  const sBeat = beaters.length ? strip(`ETFs that beat ${esc(S)}'s annualized return with a similar or higher yield`, `<div class="sc-cards">${beaters.map(x => miniCard(x, x.yieldNum >= e.yieldNum ? 'Higher yield and return' : 'Higher return')).join('')}</div>`)
+    : higherYield.length ? strip(`Higher-yield funds that score as well as ${esc(S)}`, `<div class="sc-cards">${higherYield.map(x => miniCard(x)).join('')}</div>`) : '';
+  const sIssuer = issuerPeers.length ? strip(`More ${esc(e.provider)} ETF scorecards`, `<div class="sc-chips">${issuerPeers.slice(0, 16).map(x => chip(`/etf/${slug(x.symbol)}`, `${esc(x.symbol)} <em>${x.grade.letter}</em>`)).join('')}</div>`) : '';
+  const sFreq = (freqPeers.length || net.length) ? strip(freqPeers.length ? `Other ${esc(String(e.freq).toLowerCase())} payers with a similar yield` : `Keep researching ${esc(S)}`, `${freqPeers.length ? `<div class="sc-cards">${freqPeers.map(x => miniCard(x)).join('')}</div>` : ''}<div class="sc-chips" style="margin-top:${freqPeers.length ? 12 : 0}px">${net.join('')}</div>`) : '';
+  const sGrade = gradePeers.length ? strip(`Other ${g.letter}-rated ETFs`, `<div class="sc-chips">${gradePeers.map(x => chip(`/etf/${slug(x.symbol)}`, esc(x.symbol))).join('')}</div>`) : '';
+  const sArts = arts.length ? strip(`${esc(S)} articles and deep dives`, `<div class="sc-chips">${arts.map(a => chip(a.url, esc(a.title) + ' &rarr;')).join('')}</div>`) : '';
+
+  const toc = [st && ['#chart', 'Price chart'], st && ['#perf', 'Performance'], st && st.years.length > 1 && ['#years', 'Returns by year'], st && st.divCount && ['#divs', 'Dividend history'], st && ['#growth', '$10K growth'], ['#score', 'Scorecard'], ['#calc', 'Calculator'], ['#h2h', 'Head-to-head'], ['#faq', 'FAQ']].filter(Boolean);
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -589,73 +776,60 @@ function buildEtfPage(e, all) {
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-VYCX30S0EC"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-VYCX30S0EC');</script>
 <script type="application/ld+json">${JSON.stringify(breadcrumbSchema)}</script>
 <script type="application/ld+json">${JSON.stringify(faqSchema)}</script>
 <style>${STYLES}</style>
+<link rel="stylesheet" href="/assets/scorecard.css?v=${SC_VER}">
 </head>
 <body>
-<!-- NETWORK BAR --><style>.etr-net{background:#071513;border-bottom:1px solid rgba(52,211,153,.14);font:600 12.5px/1.2 'Sora',system-ui,-apple-system,sans-serif;position:relative;z-index:1001}.etr-net-in{max-width:1200px;margin:0 auto;padding:7px 20px;display:flex;align-items:center;gap:8px;overflow-x:auto;scrollbar-width:none;white-space:nowrap}.etr-net-in::-webkit-scrollbar{display:none}.etr-net-in>:first-child{margin-left:auto}.etr-net-in>:last-child{margin-right:auto}.etr-net-l{text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:#7d8f8a;font-size:10.5px;margin-right:4px;flex-shrink:0}.etr-net a{flex-shrink:0;display:inline-flex;align-items:center;padding:3px 10px;border:1px solid rgba(255,255,255,.16);border-radius:999px;color:#C9D3D0;text-decoration:none;transition:background .15s,color .15s,border-color .15s}.etr-net a:hover{background:#10B981;border-color:#10B981;color:#06231b}</style><div class="etr-net" role="navigation" aria-label="Our network"><div class="etr-net-in"><span class="etr-net-l">Our network</span><a href="https://topdividendetfs.com/" target="_blank" rel="noopener">TopDividendETFs.com</a><a href="https://weeklyetfs.com/" target="_blank" rel="noopener">WeeklyETFs.com</a><a href="https://monthlyetfs.com/" target="_blank" rel="noopener">MonthlyETFs.com</a><a href="https://growthetfs.com/" target="_blank" rel="noopener">GrowthETFs.com</a><a href="https://topetfs.com/" target="_blank" rel="noopener">TopETFs.com</a><a href="https://topdividendtools.com/" target="_blank" rel="noopener">TopDividendTools.com</a><a href="https://dividendprojection.com/" target="_blank" rel="noopener">DividendProjection.com</a><a href="https://photonicsetfs.com/" target="_blank" rel="noopener">PhotonicsETFs.com</a></div></div><!-- /NETWORK BAR -->
+${NETBAR}
 ${headerHtml()}
-<main>
+<main class="sc">
   <div class="container">
-    <nav class="crumbs"><a href="/">Home</a> › <a href="/etf/">ETFs</a> › <span>${esc(e.symbol)}</span></nav>
+    <nav class="crumbs"><a href="/">Home</a> › <a href="/etf/">ETFs</a> › <span>${esc(S)}</span></nav>
 
-    <section class="scorecard-hero">
-      <div class="grade-orb tone-${g.tone}">
-        <div class="letter">${g.letter}</div>
-        <div class="out-of">${e.score} / 100</div>
-      </div>
+    <section class="sc-quote">
       <div>
-        <h1 class="ticker-line">$${esc(e.symbol)}</h1>
-        <p class="fund-name">${esc(e.name)}</p>
+        <div class="sc-tk"><h1>$${esc(S)}</h1>${e.provider ? `<span class="sc-pill">${esc(e.provider)}</span>` : ''}${e.freq ? `<span class="sc-pill">Pays ${esc(e.freq)}</span>` : ''}</div>
+        <div class="sc-fname">${esc(e.name)}</div>
+        ${st ? `<div class="sc-px"><span class="sc-p">${money(st.last.c)}</span><span class="sc-chg ${chg >= 0 ? 'up' : 'dn'}">${chg >= 0 ? '+' : ''}${chg.toFixed(2)} (${pc(chg / st.prev.c * 100)})</span></div><div class="sc-asof">Close on ${fd(st.last.d)}. Updated daily.</div>` : ''}
         <p class="verdict">${esc(verdictFor(e))}</p>
+      </div>
+      <div class="sc-gradebox">
+        <div class="sc-ring tone-${g.tone}"><div><b>${g.letter}</b><small>${e.score} / 100</small></div></div>
+        <div><div class="sc-gl1">Total Return Scorecard</div><div class="sc-gl3">#${e.rank} of ${all.length} funds</div><a class="sc-link" href="#score">How it's graded &darr;</a></div>
       </div>
     </section>
 
-    <div class="metrics-grid">
-      <div class="metric"><div class="lbl">Distribution Yield</div><div class="val pos">${esc(e.yieldRaw || 'N/A')}</div><div class="sub">annualized</div></div>
-      <div class="metric"><div class="lbl">Total Return</div><div class="val ${e.totalNum >= 0 ? 'pos' : 'neg'}">${esc(e.totalRaw || 'N/A')}</div><div class="sub">since inception</div></div>
-      <div class="metric"><div class="lbl">Annualized Return</div><div class="val ${e.annual >= 0 ? 'pos' : 'neg'}">${fmtPct(e.annual)}</div><div class="sub">average per year</div></div>
-      <div class="metric"><div class="lbl">Inception</div><div class="val neutral" style="font-size:19px">${esc(e.inception || 'N/A')}</div><div class="sub">${isNaN(yrs) ? '—' : yrs.toFixed(1) + ' years live'}</div></div>
-      <div class="metric"><div class="lbl">Scorecard Rank</div><div class="val gold">#${e.rank}</div><div class="sub">of ${all.length} funds</div></div>
-    </div>
+    <dl class="sc-stats">${statCells.map(c => `<div class="sc-st"><dt>${c[0]}</dt><dd>${c[1]}</dd></div>`).join('')}</dl>
+
+    <nav class="sc-toc">${toc.map(t => `<a href="${t[0]}">${t[1]}</a>`).join('')}</nav>
 
     ${sponsorBannerHtml('top')}
 
-    <section class="section">
-      <h2 class="sec-title">🎯 How ${esc(e.symbol)} Scored</h2>
-      <p class="sec-sub">We grade on total return, not headline yield. A fund that pays 40% while losing 30% of its price is not doing its job.</p>
-      <div class="panel">
-        <div class="bar-row">
-          <div class="bar-head"><span>Annualized return strength</span><span class="pts">${e.parts.ret} / 50</span></div>
-          <div class="bar-track"><div class="bar-fill" style="width:${(e.parts.ret / 50 * 100).toFixed(0)}%"></div></div>
-          <div class="bar-note">Average yearly total return of ${fmtPct(e.annual)} since inception.</div>
-        </div>
-        <div class="bar-row">
-          <div class="bar-head"><span>Cumulative total return</span><span class="pts">${e.parts.tot} / 25</span></div>
-          <div class="bar-track"><div class="bar-fill" style="width:${(e.parts.tot / 25 * 100).toFixed(0)}%"></div></div>
-          <div class="bar-note">${esc(e.totalRaw || 'N/A')} in total return since the fund launched.</div>
-        </div>
-        <div class="bar-row">
-          <div class="bar-head"><span>Yield backed by returns</span><span class="pts">${e.parts.sus} / 25</span></div>
-          <div class="bar-track"><div class="bar-fill" style="width:${(e.parts.sus / 25 * 100).toFixed(0)}%"></div></div>
-          <div class="bar-note">Compares the ${esc(e.yieldRaw || 'N/A')} distribution rate against ${fmtPct(e.annual)} annualized return. Higher is healthier.</div>
-        </div>
-      </div>
-    </section>
+    ${chartCard}
+    ${sCompare}
+    ${perfCard}
+    ${sRank}
+    ${yearsCard}
+    ${sBeat}
+    ${divCard}
+    ${sFreq}
+    ${growthScore}
+    ${sIssuer}
 
-    <section class="section">
-      <h2 class="sec-title">🧮 ${esc(e.symbol)} Income &amp; Growth Calculator</h2>
+    <section class="section" id="calc">
+      <h2 class="sec-title">🧮 ${esc(S)} Income &amp; Growth Calculator</h2>
       <p class="sec-sub">Enter what you'd invest. We'll show the income at the current distribution rate and project growth at the fund's historical annualized return.</p>
       <div class="panel">
         <div class="calc-grid">
           <div class="calc-field"><label>Amount invested ($)</label><input type="number" id="cAmt" value="10000" min="0" step="500"></div>
           <div class="calc-field"><label>Years held</label><input type="number" id="cYrs" value="10" min="1" max="50" step="1"></div>
-          <div class="calc-field"><label>Reinvest dividends</label>
-            <select id="cDrip"><option value="yes">Yes — DRIP on</option><option value="no">No — take the cash</option></select>
-          </div>
+          <div class="calc-field"><label>Reinvest dividends</label><select id="cDrip"><option value="yes">Yes — DRIP on</option><option value="no">No — take the cash</option></select></div>
         </div>
         <div class="calc-out">
           <div class="calc-cell"><div class="k">Annual income</div><div class="v" id="oAnnual">—</div></div>
@@ -664,24 +838,20 @@ ${headerHtml()}
           <div class="calc-cell"><div class="k">Projected value</div><div class="v" id="oFuture">—</div></div>
           <div class="calc-cell"><div class="k">Total gain</div><div class="v" id="oGain">—</div></div>
         </div>
-        <p class="calc-disclaim">
-          Projections use ${esc(e.symbol)}'s historical annualized total return of ${fmtPct(e.annual)} and its current ${esc(e.yieldRaw || 'N/A')} distribution rate, both held flat. Real returns will differ, distributions can be cut, and past performance does not predict future results. Taxes, fees, and return of capital are not modeled. For entertainment only — not financial advice.
-        </p>
+        <p class="calc-disclaim">Projections use ${esc(S)}'s historical annualized total return of ${fmtPct(e.annual)} and its current ${esc(e.yieldRaw || 'N/A')} distribution rate, both held flat. Real returns will differ, distributions can be cut, and past performance does not predict future results. Taxes, fees, and return of capital are not modeled. For entertainment only — not financial advice.</p>
       </div>
     </section>
 
     ${vsSection}
+    ${sGrade}
     ${similarSection}
     ${topSection}
+    ${sArts}
 
-    <section class="section">
-      <h2 class="sec-title">❓ ${esc(e.symbol)} FAQ</h2>
-      <div class="panel">
-        ${faqs.map(f => `<div class="faq-item"><div class="faq-q">${esc(f.q)}</div><div class="faq-a">${esc(f.a)}</div></div>`).join('\n')}
-      </div>
+    <section class="section" id="faq">
+      <h2 class="sec-title">❓ ${esc(S)} FAQ</h2>
+      <div class="panel">${faqs.map(f => `<div class="faq-item"><h3 class="faq-q">${esc(f.q)}</h3><div class="faq-a">${esc(f.a)}</div></div>`).join('\n')}</div>
     </section>
-
-    ${proCardHtml()}
 
     <section class="section">
       <h2 class="sec-title">🔤 Every ETF We Track</h2>
@@ -695,36 +865,19 @@ ${headerHtml()}
 </main>
 ${footerHtml()}
 <script>
+window.SC=${JSON.stringify({ sym: S, data: st ? `/data/etf/${s}.json?v=${st.last.d}` : null, bench: st && M.VOO && S !== 'VOO' ? `/data/etf/voo.json?v=${st.last.d}` : null, freq: e.freq || '' })};
 (function(){
-  var YIELD=${isNaN(e.yieldNum) ? 0 : e.yieldNum};
-  var CAGR=${isNaN(e.annual) ? 0 : e.annual};
+  var YIELD=${isNaN(e.yieldNum) ? 0 : e.yieldNum}, CAGR=${isNaN(e.annual) ? 0 : e.annual};
   var amt=document.getElementById('cAmt'),yrs=document.getElementById('cYrs'),drip=document.getElementById('cDrip');
-  function money(n){
-    if(!isFinite(n))return'—';
-    return '$'+n.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0});
-  }
-  function calc(){
-    var a=parseFloat(amt.value)||0;
-    var y=Math.max(1,Math.min(50,parseInt(yrs.value,10)||1));
-    var income=a*(YIELD/100);
-    document.getElementById('oAnnual').textContent=money(income);
-    document.getElementById('oMonthly').textContent=money(income/12);
-    document.getElementById('oWeekly').textContent=money(income/52);
-    var future;
-    if(drip.value==='yes'){
-      future=a*Math.pow(1+CAGR/100,y);
-    }else{
-      var priceGrowth=(CAGR-YIELD)/100;
-      future=a*Math.pow(1+priceGrowth,y)+(income*y);
-    }
-    document.getElementById('oFuture').textContent=money(future);
-    document.getElementById('oGain').textContent=money(future-a);
-  }
-  [amt,yrs].forEach(function(el){el.addEventListener('input',calc);});
-  drip.addEventListener('change',calc);
-  calc();
+  function money(n){return isFinite(n)?'$'+n.toLocaleString('en-US',{maximumFractionDigits:0}):'—';}
+  function calc(){var a=parseFloat(amt.value)||0,y=Math.max(1,Math.min(50,parseInt(yrs.value,10)||1)),income=a*(YIELD/100);
+    document.getElementById('oAnnual').textContent=money(income);document.getElementById('oMonthly').textContent=money(income/12);document.getElementById('oWeekly').textContent=money(income/52);
+    var future=drip.value==='yes'?a*Math.pow(1+CAGR/100,y):a*Math.pow(1+(CAGR-YIELD)/100,y)+income*y;
+    document.getElementById('oFuture').textContent=money(future);document.getElementById('oGain').textContent=money(future-a);}
+  [amt,yrs].forEach(function(el){el.addEventListener('input',calc);});drip.addEventListener('change',calc);calc();
 })();
 </script>
+${st ? `<script src="/assets/scorecard.js?v=${SC_VER}" defer></script>` : ''}
 </body>
 </html>`;
 }
@@ -733,9 +886,9 @@ ${footerHtml()}
 
 function buildIndexPage(all) {
   const url = `${SITE}/etf/`;
-  const rows = all.map((x, i) => `<tr onclick="location.href='/etf/${slug(x.symbol)}.html'">
+  const rows = all.map((x, i) => `<tr onclick="location.href='/etf/${slug(x.symbol)}'">
     <td class="c" style="color:var(--text-muted)">${i + 1}</td>
-    <td><a href="/etf/${slug(x.symbol)}.html">${esc(x.symbol)}</a></td>
+    <td><a href="/etf/${slug(x.symbol)}">${esc(x.symbol)}</a></td>
     <td class="peer-name">${esc(x.name)}</td>
     <td class="c">${esc(x.yieldRaw)}</td>
     <td class="c ${x.totalNum >= 0 ? 'pos' : 'neg'}">${esc(x.totalRaw)}</td>
@@ -765,7 +918,7 @@ function buildIndexPage(all) {
 <style>${STYLES}</style>
 </head>
 <body>
-<!-- NETWORK BAR --><style>.etr-net{background:#071513;border-bottom:1px solid rgba(52,211,153,.14);font:600 12.5px/1.2 'Sora',system-ui,-apple-system,sans-serif;position:relative;z-index:1001}.etr-net-in{max-width:1200px;margin:0 auto;padding:7px 20px;display:flex;align-items:center;gap:8px;overflow-x:auto;scrollbar-width:none;white-space:nowrap}.etr-net-in::-webkit-scrollbar{display:none}.etr-net-in>:first-child{margin-left:auto}.etr-net-in>:last-child{margin-right:auto}.etr-net-l{text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:#7d8f8a;font-size:10.5px;margin-right:4px;flex-shrink:0}.etr-net a{flex-shrink:0;display:inline-flex;align-items:center;padding:3px 10px;border:1px solid rgba(255,255,255,.16);border-radius:999px;color:#C9D3D0;text-decoration:none;transition:background .15s,color .15s,border-color .15s}.etr-net a:hover{background:#10B981;border-color:#10B981;color:#06231b}</style><div class="etr-net" role="navigation" aria-label="Our network"><div class="etr-net-in"><span class="etr-net-l">Our network</span><a href="https://topdividendetfs.com/" target="_blank" rel="noopener">TopDividendETFs.com</a><a href="https://weeklyetfs.com/" target="_blank" rel="noopener">WeeklyETFs.com</a><a href="https://monthlyetfs.com/" target="_blank" rel="noopener">MonthlyETFs.com</a><a href="https://growthetfs.com/" target="_blank" rel="noopener">GrowthETFs.com</a><a href="https://topetfs.com/" target="_blank" rel="noopener">TopETFs.com</a><a href="https://topdividendtools.com/" target="_blank" rel="noopener">TopDividendTools.com</a><a href="https://dividendprojection.com/" target="_blank" rel="noopener">DividendProjection.com</a><a href="https://photonicsetfs.com/" target="_blank" rel="noopener">PhotonicsETFs.com</a></div></div><!-- /NETWORK BAR -->
+${NETBAR}
 ${headerHtml()}
 <main>
   <div class="container">
@@ -794,7 +947,7 @@ ${footerHtml()}
 
 function buildSitemap(all) {
   const today = new Date().toISOString().split('T')[0];
-  const urls = [`${SITE}/etf/`].concat(all.map(x => `${SITE}/etf/${slug(x.symbol)}.html`));
+  const urls = [`${SITE}/etf/`].concat(all.map(x => `${SITE}/etf/${slug(x.symbol)}`));
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map(u => `  <url><loc>${u}</loc><lastmod>${today}</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>`).join('\n')}
@@ -852,6 +1005,8 @@ async function main() {
 
     etfs.push({
       symbol, name: p[1] || symbol,
+      provider: (p[2] || '').trim(), tax: (p[4] || '').trim(), er: (p[5] || '').trim(),
+      aum: fmtAum(p[6]), decay: (p[8] || '').trim(), freq: (p[10] || '').trim(),
       yieldRaw, totalRaw, inception,
       yieldNum, totalNum, annual,
       parts, score, grade: gradeFor(score)
@@ -868,9 +1023,19 @@ async function main() {
 
   if (!fs.existsSync(OUT_DIR)) fs.mkdirSync(OUT_DIR, { recursive: true });
 
+  try {
+    const r = await fetch('https://topdividendetfs.com/data/search-index.json', { signal: AbortSignal.timeout(30000) });
+    const idx = await r.json();
+    TDE_ETFS = new Set(idx.filter(x => x.t === 'e' && x.u).map(x => x.u.replace('/etfs/', '')));
+    console.log('TopDividendETFs pages:', TDE_ETFS.size);
+  } catch (err) { console.log('TopDividendETFs index unavailable:', err.message); }
+
+  const syms = [...new Set(alpha.map(e => e.symbol).concat(['VOO']))];
+  const M = await loadMarketData(syms);
+
   let written = 0;
   for (const e of alpha) {
-    fs.writeFileSync(path.join(OUT_DIR, slug(e.symbol) + '.html'), buildEtfPage(e, alpha), 'utf8');
+    fs.writeFileSync(path.join(OUT_DIR, slug(e.symbol) + '.html'), buildEtfPage(e, alpha, M), 'utf8');
     written++;
   }
 
