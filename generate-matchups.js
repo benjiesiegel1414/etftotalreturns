@@ -407,6 +407,7 @@ const FOOTER_HTML = `<footer><div class="container"><div class="footer-content">
     <a href="/privacy">Privacy Policy</a>
     <a href="/faq">FAQ</a>
     <a href="/disclaimer">Disclaimer</a>
+                    <a href="/advertise">Advertise</a>
   </div>
   <div class="footer-disclaimer">
     This site is 100% free and for entertainment purposes only. All data is curated from public sources and may be inaccurate or delayed.
