@@ -119,6 +119,8 @@
 --ic-on:#0A1F1E;
 --ic-bd:0;
 --surface-solid:#0F2B29;
+--alt:color-mix(in srgb,var(--ink) 4%,var(--bg));
+--spark:var(--hl2);
 --chipx-r:999px;
 --chipx-bg:color-mix(in srgb,var(--ink) 4%,transparent);
 --core-bd:2px solid var(--hl2);
@@ -126,338 +128,381 @@
 --r:14px;
 --fh:'Sora',sans-serif;
 --fb:'Sora',sans-serif;
+--gap:24px;--pad:28px;--sec:104px;
 }
-*{box-sizing:border-box}
+*,*::before,*::after{box-sizing:border-box}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--fb);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
-img{max-width:100%;display:block}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--fb);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+img,svg{display:block}img{max-width:100%}
 a{color:inherit}
-.w{max-width:1120px;margin:0 auto;padding:0 24px}
-h1,h2,h3{font-family:var(--fh);font-weight:var(--hw);letter-spacing:var(--ht);line-height:1.12;margin:0;text-wrap:balance}
+p,h1,h2,h3,ul,figure{margin:0}
+ul{padding:0;list-style:none}
+h1,h2,h3{font-family:var(--fh);font-weight:var(--hw);letter-spacing:var(--ht);line-height:1.1;text-wrap:balance}
 h2{font-size:var(--h2s);color:var(--h2)}
-h3{font-size:19px;line-height:1.3;letter-spacing:0}
-p{margin:0}
+h3{font-size:19px;line-height:1.3}
+.w{max-width:1168px;margin:0 auto;padding:0 24px}
 .num{font-family:var(--fn);font-variant-numeric:tabular-nums}
-.sub{color:var(--muted);font-size:17px;max-width:680px;margin-top:14px}
-section{padding:var(--sec) 0}
-.sh{margin-bottom:34px}
-.center .sh{text-align:center}.center .sh .sub{margin-left:auto;margin-right:auto}
+:focus-visible{outline:3px solid var(--hl2);outline-offset:3px;border-radius:4px}
+
+/* section rhythm: one scale, used everywhere */
+.sec{padding:var(--sec) 0;scroll-margin-top:72px}
+.sec.alt{background:var(--alt)}
+.sh{margin-bottom:48px;max-width:720px}
+.sh::before{content:"";display:block;width:40px;height:4px;border-radius:4px;background:var(--hl2);margin-bottom:22px}
+.sh p{color:var(--muted);font-size:17.5px;margin-top:16px}
+.center .sh{margin-left:auto;margin-right:auto;text-align:center}
+.center .sh::before{margin-left:auto;margin-right:auto}
+.note{font-size:13px;color:var(--muted);margin-top:20px;max-width:780px}
+.center .note{margin-left:auto;margin-right:auto;text-align:center}
 
 /* buttons */
-.cta,.btn2{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 24px;border-radius:var(--cta-r);font-family:var(--cta-f);font-weight:var(--cta-w);font-size:var(--cta-s);letter-spacing:var(--cta-t);text-transform:var(--cta-case);text-decoration:none;cursor:pointer;border:0;transition:transform .15s ease-out,filter .15s ease-out}
+.cta,.btn2{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:50px;padding:0 26px;border-radius:var(--cta-r);font-family:var(--cta-f);font-weight:var(--cta-w);font-size:var(--cta-s);letter-spacing:var(--cta-t);text-transform:var(--cta-case);text-decoration:none;cursor:pointer;border:0;white-space:nowrap;transition:transform .18s ease-out,filter .18s ease-out,box-shadow .18s ease-out}
 .cta{background:var(--cta-bg);color:var(--cta-ink);box-shadow:var(--cta-sh)}
 .btn2{background:var(--b2-bg);color:var(--b2-ink);border:var(--b2-bd)}
-.cta:hover,.btn2:hover{transform:translateY(-1px);filter:brightness(1.05)}
-.cta.sm{min-height:38px;padding:0 16px;font-size:calc(var(--cta-s) - 1px)}
-:focus-visible{outline:3px solid var(--hl);outline-offset:2px}
+.cta svg,.btn2 svg{transition:transform .18s ease-out}
+.cta:hover,.btn2:hover{transform:translateY(-2px);filter:brightness(1.06)}
+.cta:hover svg{transform:translateX(4px)}
+.cta:active,.btn2:active{transform:translateY(0)}
+.cta.sm{min-height:40px;padding:0 18px;font-size:calc(var(--cta-s) - 1px)}
+.cta.glow{position:relative;isolation:isolate}
+.cta.glow::after{content:"";position:absolute;inset:0;border-radius:inherit;background:inherit;filter:blur(14px);z-index:-1;opacity:.3;animation:glow 2.4s ease-in-out infinite}
+@keyframes glow{0%,100%{opacity:.22;transform:scale(.94)}50%{opacity:.75;transform:scale(1.08)}}
 
-/* top bar */
-.bar{background:var(--bar-bg);color:var(--bar-ink);border-bottom:var(--bar-bd);position:sticky;top:0;z-index:20;backdrop-filter:var(--bar-blur)}
+/* bar */
+.bar{background:var(--bar-bg);color:var(--bar-ink);border-bottom:var(--bar-bd);position:sticky;top:0;z-index:30;backdrop-filter:var(--bar-blur);transition:box-shadow .2s ease-out}
+.bar.scrolled{box-shadow:0 6px 24px rgba(0,0,0,.14)}
 .bar-in{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:var(--bar-h)}
 .logo{display:flex;align-items:center;text-decoration:none;min-width:0;white-space:nowrap}
 .logo img{height:var(--logo-h);width:auto}
-.bar nav{display:flex;align-items:center;gap:20px;flex-shrink:0}
-.bar nav a.back{font-size:14px;font-weight:600;text-decoration:none;opacity:.85;white-space:nowrap}
-.bar nav a.back:hover{opacity:1;text-decoration:underline}
+.bar nav{display:flex;align-items:center;gap:22px;flex-shrink:0}
+.bar nav a.back{font-size:14px;font-weight:600;text-decoration:none;opacity:.82;transition:opacity .15s}
+.bar nav a.back:hover{opacity:1}
 .bar .cta{background:var(--barcta-bg);color:var(--barcta-ink);box-shadow:none}
 
 /* hero */
-.hero{background:var(--hero-bg);color:var(--hero-ink);padding:var(--hero-pad) 0;border-bottom:var(--hero-bd)}
-.hero h1{font-size:var(--h1s);color:var(--hero-ink);font-weight:var(--h1w)}
+.hero{position:relative;background:var(--hero-bg);color:var(--hero-ink);padding:88px 0 80px;border-bottom:var(--hero-bd);overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(color-mix(in srgb,var(--hero-ink) 16%,transparent) 1px,transparent 1.4px);background-size:24px 24px;-webkit-mask-image:radial-gradient(70% 80% at 50% 0%,#000 0%,transparent 78%);mask-image:radial-gradient(70% 80% at 50% 0%,#000 0%,transparent 78%)}
+.hero-in{position:relative}
+.hero h1{font-size:var(--h1s);font-weight:var(--h1w);color:var(--hero-ink)}
 .hero h1 em{font-style:normal;color:var(--hl)}
-.hero .lede{font-size:18px;color:var(--hero-muted);max-width:620px;margin-top:20px}
-.eyebrow{display:inline-flex;align-items:center;gap:8px;font-family:var(--eb-f);font-size:12.5px;font-weight:700;letter-spacing:var(--eb-t);text-transform:var(--eb-case);color:var(--eb-ink);background:var(--eb-bg);border:var(--eb-bd);border-radius:var(--eb-r);padding:6px 13px;margin-bottom:22px}
-.eyebrow i{width:7px;height:7px;border-radius:50%;background:var(--live);box-shadow:0 0 0 3px color-mix(in srgb,var(--live) 25%,transparent)}
-.btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+.hero .lede{font-size:18.5px;color:var(--hero-muted);max-width:600px;margin-top:22px}
+.eyebrow{display:inline-flex;align-items:center;gap:9px;font-family:var(--eb-f);font-size:12.5px;font-weight:700;letter-spacing:var(--eb-t);text-transform:var(--eb-case);color:var(--eb-ink);background:var(--eb-bg);border:var(--eb-bd);border-radius:var(--eb-r);padding:7px 14px;margin-bottom:24px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--live);flex-shrink:0;animation:pulse 2.2s ease-out infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--live) 60%,transparent)}70%,100%{box-shadow:0 0 0 9px transparent}}
+.btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
 .hero .btn2{background:var(--hb2-bg);color:var(--hb2-ink);border:var(--hb2-bd)}
-.split .hero-in{display:grid;grid-template-columns:1.12fr .88fr;gap:56px;align-items:center}
+.trust{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:26px;font-size:14px;color:var(--hero-muted)}
+.trust li{display:inline-flex;align-items:center;gap:8px}
+.trust svg{color:var(--hl);flex-shrink:0}
+.split .hero-in{display:grid;grid-template-columns:1.08fr .92fr;gap:64px;align-items:center}
 .center .hero-in{text-align:center}
 .center .hero .lede{margin-left:auto;margin-right:auto}
-.center .btns{justify-content:center}
-.center .stats{margin:44px auto 0;max-width:940px}
-.center .hero{padding-bottom:60px}
-.stats{background:var(--st-bg);border:var(--st-bd);border-radius:var(--r);box-shadow:var(--st-sh);color:var(--st-ink);overflow:hidden;text-align:left}
-.stats-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;border-bottom:1px solid var(--st-line);font-size:13px;font-weight:700}
-.stats-h span:last-child{display:inline-flex;align-items:center;gap:7px;font-weight:600;color:var(--st-muted)}
-.stats-h i{width:7px;height:7px;border-radius:50%;background:var(--live)}
+.center .btns,.center .trust{justify-content:center}
+.center .stats{margin:56px auto 0;max-width:980px}
+.stats{background:var(--st-bg);border:var(--st-bd);border-radius:var(--r);box-shadow:var(--st-sh);color:var(--st-ink);overflow:hidden;text-align:left;backdrop-filter:blur(6px)}
+.stats-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 22px;border-bottom:1px solid var(--st-line);font-size:13.5px;font-weight:700}
+.stats-h span:last-child{display:inline-flex;align-items:center;gap:9px;font-weight:600;color:var(--st-muted)}
 .stats-g{display:grid;grid-template-columns:1fr 1fr}
 .center .stats-g{grid-template-columns:repeat(4,1fr)}
-.stat{padding:20px;border-bottom:1px solid var(--st-line);border-right:1px solid var(--st-line)}
-.stat b{display:block;font-family:var(--fnb);font-weight:var(--nw);font-size:clamp(26px,3vw,36px);line-height:1.05;letter-spacing:var(--nt);color:var(--st-num);font-variant-numeric:tabular-nums}
-.stat span{display:block;font-size:13.5px;color:var(--st-muted);margin-top:8px;line-height:1.35}
-.stat{position:relative}.stat .si{position:absolute;right:16px;top:16px;color:var(--st-muted);opacity:.55}
-.stats-h i,.eyebrow i{animation:pulse 2.2s ease-out infinite}
-@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--live) 60%,transparent)}70%,100%{box-shadow:0 0 0 8px transparent}}
-.stats-f{padding:12px 20px;font-size:12.5px;color:var(--st-muted);line-height:1.45}
+.stat{position:relative;padding:22px;border-bottom:1px solid var(--st-line);border-right:1px solid var(--st-line)}
+.stat:nth-child(2n){border-right:0}
+.center .stat:nth-child(2n){border-right:1px solid var(--st-line)}.center .stat:last-child{border-right:0}
+.stat b{display:block;font-family:var(--fnb);font-weight:var(--nw);font-size:clamp(28px,3vw,38px);line-height:1.05;letter-spacing:var(--nt);color:var(--st-num);font-variant-numeric:tabular-nums}
+.stat span{display:block;font-size:13.5px;color:var(--st-muted);margin-top:9px;line-height:1.35}
+.stat .si{position:absolute;right:18px;top:20px;color:var(--st-muted);opacity:.5}
+.sparkw{padding:14px 22px 0;color:var(--spark)}
+.sparkw small{display:block;font-size:12.5px;color:var(--st-muted);margin-bottom:6px}
+#spark{width:100%;height:58px;overflow:visible}
+.stats-f{padding:12px 22px 16px;font-size:12.5px;color:var(--st-muted);line-height:1.45}
 
 /* partners */
-.partners{padding:52px 0 60px;overflow:hidden}
-.ph{font-size:clamp(20px,2.4vw,26px);text-align:center;color:var(--h2)}
-.mq{margin-top:26px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
-.mq-t{display:flex;width:max-content;list-style:none;margin:0;padding:0;animation:mq 46s linear infinite}
+.partners{padding:56px 0;border-bottom:1px solid var(--line);overflow:hidden}
+.ph{font-size:clamp(22px,2.6vw,30px);text-align:center;color:var(--h2)}
+.mq{margin-top:28px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+.mq-t{display:flex;width:max-content;animation:mq 48s linear infinite}
 .mq:hover .mq-t{animation-play-state:paused}
-.mq-t li{display:flex;align-items:center;font-family:var(--fh);font-weight:var(--hw);letter-spacing:var(--ht);font-size:clamp(19px,2.1vw,24px);color:var(--ink);white-space:nowrap;padding:0 22px}
-.mq-t li::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--hl2);margin-left:44px;opacity:.7}
+.mq-t li{display:flex;align-items:center;font-family:var(--fh);font-weight:var(--hw);letter-spacing:var(--ht);font-size:clamp(20px,2.2vw,26px);color:var(--ink);white-space:nowrap;padding:0 26px}
+.mq-t li::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--hl2);margin-left:52px;opacity:.75}
 @keyframes mq{to{transform:translateX(-50%)}}
 
-/* one sponsor */
-.one{background:var(--band-bg);color:var(--band-ink);border-top:var(--band-bd);border-bottom:var(--band-bd)}
-.one .g{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center}
-.one h2{color:var(--band-ink)}
-.one h2 em{font-style:normal;color:var(--band-hl)}
-.one .sub{color:var(--band-muted)}
-.shot{margin:0}
-.shot .pic{position:relative;overflow:hidden;border-radius:var(--r);border:1px solid var(--band-line);box-shadow:0 24px 60px rgba(0,0,0,.28)}
-.shot img{width:100%;height:auto}
-.slotbox{position:absolute;border:3px solid var(--band-hl);border-radius:4px;box-shadow:0 0 0 9999px rgba(0,0,0,.38)}
-.slotbox{animation:slot 2.6s ease-in-out infinite}
-@keyframes slot{0%,100%{outline:0 solid color-mix(in srgb,var(--band-hl) 55%,transparent)}50%{outline:7px solid color-mix(in srgb,var(--band-hl) 0%,transparent)}}
-.slotbox b{position:absolute;left:-3px;bottom:100%;background:var(--band-hl);color:var(--band-hlink);font-family:var(--fb);font-size:11px;font-weight:800;letter-spacing:.02em;padding:4px 9px;border-radius:4px 4px 0 0;white-space:nowrap}
-.shot figcaption{font-size:13.5px;color:var(--band-muted);margin-top:14px}
-.why{list-style:none;margin:28px 0 0;padding:0;display:grid;gap:18px}
-.why li{display:grid;grid-template-columns:24px 1fr;gap:12px}
-.why svg{margin-top:3px;color:var(--band-hl)}
-.why b{display:block;font-family:var(--fh);font-weight:var(--hw);letter-spacing:var(--ht);font-size:17px}
-.why p{font-size:15px;color:var(--band-muted);margin-top:3px}
+/* band: one sponsor */
+.band{position:relative;background:var(--band-bg);color:var(--band-ink);border-top:var(--band-bd);border-bottom:var(--band-bd);overflow:hidden}
+.band::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(color-mix(in srgb,var(--band-ink) 12%,transparent) 1px,transparent 1.4px);background-size:24px 24px;-webkit-mask-image:radial-gradient(60% 90% at 100% 0%,#000,transparent 70%);mask-image:radial-gradient(60% 90% at 100% 0%,#000,transparent 70%)}
+.band .w{position:relative}
+.band h2{color:var(--band-ink)}
+.band h2 em{font-style:normal;color:var(--band-hl)}
+.band .lead{color:var(--band-muted);font-size:17.5px;margin-top:16px;max-width:560px}
+.one .g{display:grid;grid-template-columns:1.06fr .94fr;gap:64px;align-items:center}
+.frame{border-radius:calc(var(--r) + 2px);overflow:hidden;border:1px solid var(--band-line);background:rgba(0,0,0,.25);box-shadow:0 30px 70px rgba(0,0,0,.35)}
+.frame-top{display:flex;align-items:center;gap:7px;padding:11px 14px;background:rgba(255,255,255,.07);border-bottom:1px solid var(--band-line)}
+.frame-top i{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.28)}
+.frame-top span{margin-left:10px;font-family:var(--fn);font-size:12px;color:var(--band-muted)}
+.pic{position:relative;overflow:hidden}
+.pic img{width:100%;height:auto}
+.slotbox{position:absolute;border:3px solid var(--band-hl);border-radius:4px;box-shadow:0 0 0 9999px rgba(0,0,0,.4);animation:slot 2.6s ease-in-out infinite}
+@keyframes slot{0%,100%{outline:0 solid color-mix(in srgb,var(--band-hl) 60%,transparent)}50%{outline:8px solid color-mix(in srgb,var(--band-hl) 0%,transparent)}}
+.slotbox b{position:absolute;left:-3px;bottom:100%;background:var(--band-hl);color:var(--band-hlink);font-family:var(--fb);font-size:11px;font-weight:800;letter-spacing:.02em;padding:4px 10px;border-radius:4px 4px 0 0;white-space:nowrap}
+.shot figcaption{font-size:13.5px;color:var(--band-muted);margin-top:16px}
+.why{margin-top:32px;display:grid;gap:0}
+.why li{display:grid;grid-template-columns:36px 1fr;gap:16px;padding:18px 0;border-top:1px solid var(--band-line)}
+.why li:last-child{padding-bottom:0}
+.why .ck{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--band-hl) 16%,transparent);color:var(--band-hl)}
+.why b{display:block;font-family:var(--fh);font-weight:var(--hw);letter-spacing:var(--ht);font-size:17.5px;line-height:1.3}
+.why p{font-size:15px;color:var(--band-muted);margin-top:4px}
 
-/* cards, tables */
+/* cards */
 .card{background:var(--surface);border:var(--card-bd);border-radius:var(--r);box-shadow:var(--card-sh)}
-.card-h{padding:16px 20px 0;font-family:var(--fh);font-weight:var(--hw);letter-spacing:var(--ht);font-size:16px;display:flex;justify-content:space-between;gap:12px;align-items:baseline}
-.card-h .ct{display:inline-flex;align-items:center;gap:9px}.card-h .ct svg{color:var(--hl2);flex-shrink:0}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:12px;font-family:var(--fh);font-weight:var(--hw);letter-spacing:var(--ht);font-size:17px}
+.card-h .ct{display:inline-flex;align-items:center;gap:10px}
+.card-h .ct svg{color:var(--hl2);flex-shrink:0}
 .card-h small{font-family:var(--fb);font-weight:500;letter-spacing:0;font-size:12.5px;color:var(--muted)}
-.aud{display:grid;grid-template-columns:1.5fr 1fr;gap:20px}
-.aud.nochart{grid-template-columns:1fr}.aud.nochart>.card:first-child{display:none}
-.aud3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:20px}
-.chartw{padding:8px 16px 14px}
-#chart{width:100%;height:auto;display:block;touch-action:pan-y}
+.ic{width:52px;height:52px;border-radius:var(--ic-r);display:grid;place-items:center;flex-shrink:0;background:var(--ic-bg);color:var(--ic-ink);border:var(--ic-bd);transition:background .2s ease-out,color .2s ease-out}
+
+/* audience */
+.chartc{display:grid;grid-template-columns:minmax(0,1fr) 280px;padding:0;overflow:hidden}
+.chartc .cmain{padding:var(--pad)}
+.chartc .side{border-left:1px solid var(--line);display:grid;grid-template-rows:repeat(4,1fr)}
+.kv{padding:0 var(--pad);display:flex;flex-direction:column;justify-content:center;border-top:1px solid var(--line)}
+.kv:first-child{border-top:0}
+.kv b{font-family:var(--fnb);font-weight:var(--nw);letter-spacing:var(--nt);font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
+.kv span{font-size:13px;color:var(--muted);margin-top:4px}
+#chart{width:100%;height:auto;margin-top:18px;touch-action:pan-y}
 #chart text{font-family:var(--fn);font-size:11px;fill:var(--muted)}
-#chTip{min-height:20px;font-size:13px;color:var(--muted);padding:0 4px}
+#chTip{min-height:20px;font-size:13px;color:var(--muted);margin-top:6px}
 #chTip b{color:var(--ink)}
-.rows{padding:8px 20px 16px}
-.bar-row{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:9px 0;font-size:14.5px}
+.chartc.nochart{grid-template-columns:1fr}.chartc.nochart .cmain{display:none}.chartc.nochart .side{grid-template-rows:none;grid-template-columns:repeat(4,1fr);border-left:0}.chartc.nochart .kv{padding:26px var(--pad);border-top:0;border-left:1px solid var(--line)}.chartc.nochart .kv:first-child{border-left:0}
+.aud3{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--gap);margin-top:var(--gap)}
+.aud3 .card{padding:var(--pad)}
+.rows{margin-top:14px}
+.bar-row{display:grid;grid-template-columns:1fr auto;gap:6px 12px;padding:10px 0;font-size:14.5px}
 .bar-row .num{font-weight:700}
-.bar-row i{grid-column:1/-1;height:5px;border-radius:99px;background:var(--chart-bar);overflow:hidden;display:block}
+.bar-row i{grid-column:1/-1;height:6px;border-radius:99px;background:var(--chart-bar);overflow:hidden;display:block}
 .bar-row s{display:block;height:100%;background:var(--chart-line);border-radius:99px;transform-origin:left;transition:transform 1s cubic-bezier(.2,.7,.2,1) .15s}
-table{width:100%;border-collapse:collapse}
-.mini td{padding:9px 0;border-bottom:1px solid var(--line);font-size:14.5px}
-.mini tr:last-child td{border-bottom:0}
-.mini td{padding:12px 0}
-.mini td.n{text-align:right;font-family:var(--fn);font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
-.note{font-size:13px;color:var(--muted);margin-top:18px;max-width:760px}
-.center .note{margin-left:auto;margin-right:auto;text-align:center}
-.tw{overflow-x:auto;border-radius:var(--r);border:var(--card-bd);box-shadow:var(--card-sh);background:var(--surface)}
-.t th{background:var(--th-bg);color:var(--th-ink);text-align:left;font-size:var(--th-s);font-weight:700;text-transform:var(--th-case);letter-spacing:var(--th-t);padding:13px 18px;white-space:nowrap;border-bottom:var(--th-bd)}
-.t td{padding:16px 18px;border-top:1px solid var(--line);vertical-align:top;font-size:15px}
-.t tr:first-child td{border-top:0}
-.t td b{display:block;font-family:var(--fh);font-weight:var(--hw);letter-spacing:var(--ht);font-size:16.5px;color:var(--ink)}
-.t td small{display:block;color:var(--muted);font-size:13.5px;margin-top:2px}
-.t td.n,.t th.n{text-align:right;font-family:var(--fn);font-variant-numeric:tabular-nums;white-space:nowrap}
-.t td.n{font-weight:700}
-.t td.l{text-align:right;white-space:nowrap}
-.t td.l a,.t td a.lk{color:var(--link);font-weight:700;text-decoration:underline;text-underline-offset:3px}
-.t td.d{color:var(--muted)}
-.t tr.me td{background:var(--me-bg)}
-.t tfoot td{font-weight:800;border-top:2px solid var(--line)}
-.tag{display:inline-block;margin-top:7px;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:3px 8px;border-radius:var(--tag-r);background:var(--tag-bg);color:var(--tag-ink)}
-.ic{width:52px;height:52px;border-radius:var(--ic-r);display:grid;place-items:center;flex-shrink:0;background:var(--ic-bg);color:var(--ic-ink);border:var(--ic-bd)}
-.plc{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
-.pl{padding:26px;display:flex;gap:18px;align-items:flex-start;transition:transform .2s ease-out,box-shadow .2s ease-out,border-color .2s ease-out}
-.pl:hover,html.anim .pl.rv.in:hover{transform:translateY(-3px);border-color:var(--hl2)}
+.devw{display:grid;grid-template-columns:104px 1fr;gap:22px;align-items:center;margin-top:14px}
+.devw .rows{margin-top:0}
+.donut{position:relative;width:104px;height:104px;color:var(--chart-line)}
+.donut svg{width:100%;height:100%;transform:rotate(-90deg)}
+.donut span{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--fnb);font-weight:var(--nw);font-size:20px;color:var(--ink)}
+
+/* reach */
+.reach .g{display:grid;grid-template-columns:.82fr 1.18fr;gap:64px;align-items:center}
+.big{font-family:var(--fnb);font-weight:var(--nw);font-size:clamp(72px,10vw,128px);line-height:.92;letter-spacing:var(--nt);color:var(--hl2)}
+.reach h2{margin-top:14px}
+.reach .g>div>p{color:var(--muted);font-size:17px;margin-top:16px;max-width:480px}
+.chs{overflow:hidden}
+.ch{display:grid;grid-template-columns:52px 1fr auto;gap:18px;align-items:center;padding:20px var(--pad);border-top:1px solid var(--line);transition:background .15s ease-out}
+.ch:first-child{border-top:0}
+.ch:hover{background:var(--me-bg)}
+.ch:hover .ic{background:var(--ic-ink);color:var(--ic-on)}
+.ch b{display:block;font-family:var(--fh);font-weight:var(--hw);letter-spacing:var(--ht);font-size:17px}
+.ch small{display:block;color:var(--muted);font-size:14px;margin-top:2px;line-height:1.45}
+.ch .n{font-family:var(--fnb);font-weight:var(--nw);letter-spacing:var(--nt);font-size:24px;white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* placements */
+.plc{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--gap)}
+.pl{padding:var(--pad);display:grid;grid-template-columns:52px 1fr;gap:20px;align-items:start;transition:transform .2s ease-out,border-color .2s ease-out,box-shadow .2s ease-out}
+.pl>div:last-child{display:flex;flex-direction:column;height:100%}
+.pl:hover,html.anim .pl.rv.in:hover{transform:translateY(-4px);border-color:var(--hl2);box-shadow:0 18px 40px rgba(0,0,0,.08)}
 .pl:hover .ic{background:var(--ic-ink);color:var(--ic-on)}
-.pl .ic{transition:background .2s ease-out,color .2s ease-out}
 .pl h3{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:20px}
-.pl .tag{margin:0}
 .pl p{color:var(--muted);font-size:15px;margin-top:8px}
-.specs{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
-.specs li{font-size:12.5px;font-weight:600;padding:5px 10px;border-radius:var(--chipx-r);background:var(--chipx-bg);color:var(--ink);border:1px solid var(--line)}
+.tag{font-family:var(--fb);font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:4px 9px;border-radius:var(--tag-r);background:var(--tag-bg);color:var(--tag-ink)}
+.specs{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.specs li{font-size:12.5px;font-weight:600;padding:5px 11px;border-radius:var(--chipx-r);background:var(--chipx-bg);border:1px solid var(--line)}
 .specs li a{color:var(--link);font-weight:700}
-.pl.core{grid-column:1/-1;padding:32px;border:var(--core-bd);background:var(--core-bg)}
-.pl.core .ic{width:64px;height:64px;background:var(--ic-ink);color:var(--ic-on)}
-.pl.core h3{font-size:24px}
-.pl.core p{font-size:16.5px;max-width:760px}
-/* network list */
+.pl.core{grid-column:1/-1;grid-template-columns:68px 1fr;padding:36px;border:var(--core-bd);background:var(--core-bg)}
+.pl.core .ic{width:68px;height:68px;background:var(--ic-ink);color:var(--ic-on)}
+.pl.core h3{font-size:25px}
+.pl.core p{font-size:17px;max-width:780px}
+.rates{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:var(--gap);margin-top:var(--gap)}
+.rate{position:relative;padding:var(--pad);display:flex;flex-direction:column}
+.rate h3{font-size:18px}
+.rate .pr{font-family:var(--fnb);font-weight:var(--nw);font-size:44px;letter-spacing:var(--nt);line-height:1.05;margin-top:14px}
+.rate .per{font-size:14px;color:var(--muted);font-weight:600;margin-top:6px;min-height:22px}
+.rate p{font-size:14.5px;color:var(--muted);margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.rate.best{border:var(--core-bd)}
+.rate .flag{position:absolute;top:-12px;right:20px;background:var(--ic-ink);color:var(--ic-on);font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:5px 11px;border-radius:var(--tag-r)}
+
+/* network */
 .net{overflow:hidden}
-.nrow{display:grid;grid-template-columns:minmax(170px,1.05fr) minmax(0,1.75fr) 150px 124px;gap:16px;align-items:center;padding:14px 20px;border-top:1px solid var(--line);font-size:15px;transition:background .15s ease-out}
+.nrow{position:relative;display:grid;grid-template-columns:minmax(180px,1.05fr) minmax(0,1.7fr) 150px 130px;gap:16px;align-items:center;padding:16px var(--pad);border-top:1px solid var(--line);font-size:15px;transition:background .15s ease-out}
 .nrow:hover{background:var(--me-bg)}
-.nrow.nhead{background:var(--th-bg);color:var(--th-ink);font-size:var(--th-s);font-weight:700;text-transform:var(--th-case);letter-spacing:var(--th-t);border-top:0;border-bottom:var(--th-bd);padding:12px 20px}
+.nrow .nb{position:absolute;left:0;bottom:-1px;height:2px;width:var(--p);background:var(--hl2);opacity:.55;transform-origin:left;transition:transform 1.1s cubic-bezier(.2,.7,.2,1) .2s}
+.nrow.nhead{background:var(--th-bg);color:var(--th-ink);font-size:var(--th-s);font-weight:700;text-transform:var(--th-case);letter-spacing:var(--th-t);border-top:0;border-bottom:var(--th-bd);padding-top:13px;padding-bottom:13px}
 .nrow.nhead:hover{background:var(--th-bg)}
-.nrow .nm{font-family:var(--fh);font-weight:var(--hw);letter-spacing:var(--ht);font-size:16.5px;text-decoration:none;overflow-wrap:anywhere}
-.nrow .who{color:var(--muted)}
-.nrow.nhead .who{color:inherit}
+.nrow .nm{font-family:var(--fh);font-weight:var(--hw);letter-spacing:var(--ht);font-size:17px;text-decoration:none;overflow-wrap:anywhere}
+.nrow .who{color:var(--muted)}.nrow.nhead .who{color:inherit}
 .nrow .n{text-align:right;white-space:nowrap;font-family:var(--fn);font-variant-numeric:tabular-nums;font-weight:700}
 .nrow .lk{text-align:right;white-space:nowrap}
-.nrow .lk a{color:var(--link);font-weight:700;text-underline-offset:3px}
+.nrow .lk a{display:inline-flex;align-items:center;gap:6px;color:var(--link);font-weight:700;text-decoration:none}
+.nrow .lk a svg{transition:transform .18s ease-out}
+.nrow:hover .lk a svg{transform:translateX(4px)}
 .nrow .lk span{color:var(--muted)}
 .nrow.me{background:var(--me-bg)}
 .nrow.ntot{font-weight:800;border-top:2px solid var(--line)}
 
-/* social */
-.reach .g{display:grid;grid-template-columns:.8fr 1.2fr;gap:48px;align-items:start}
-.big{font-family:var(--fnb);font-weight:var(--nw);font-size:clamp(64px,9vw,112px);line-height:.95;letter-spacing:var(--nt);color:var(--hl2)}
-.reach h2{margin-top:10px}
-
-/* rates */
-.rates{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px;margin-top:28px}
-.rate{padding:24px}
-.rate h3{font-family:var(--fh);font-weight:var(--hw)}
-.rate .pr{display:block;font-family:var(--fnb);font-weight:var(--nw);font-size:40px;letter-spacing:var(--nt);line-height:1.1;margin-top:12px;color:var(--ink)}
-.rate .per{font-size:14px;color:var(--muted);font-weight:600}
-.rate p{font-size:14.5px;color:var(--muted);margin-top:12px}
-
-/* steps, faq */
-.flow{display:grid;grid-template-columns:repeat(3,1fr);position:relative;padding:44px 28px 40px;text-align:center}
-.flow::before,.flow::after{content:"";position:absolute;top:79px;left:calc(16.66% + 28px);height:3px;border-radius:3px}
+/* how it works */
+.flow{display:grid;grid-template-columns:repeat(3,1fr);position:relative;padding:52px 28px 48px;text-align:center}
+.flow::before,.flow::after{content:"";position:absolute;top:89px;left:calc(16.66% + 28px);height:3px;border-radius:3px}
 .flow::before{right:calc(16.66% + 28px);background:var(--line)}
 .flow::after{width:calc(66.66% - 56px);background:var(--hl2);transform-origin:left}
 html.anim .flow.rv:not(.in)::after{transform:scaleX(0)}
 html.anim .flow.rv.in::after{transform:scaleX(1);transition:transform 1.4s cubic-bezier(.3,.6,.2,1) .25s}
-.fstep{padding:0 18px;position:relative;z-index:1}
-.fstep .ic{width:72px;height:72px;border-radius:50%;margin:0 auto 20px;background:var(--ic-ink);color:var(--ic-on);box-shadow:0 0 0 8px var(--surface-solid)}
+.fstep{padding:0 20px;position:relative;z-index:1}
+.fstep .ic{width:76px;height:76px;border-radius:50%;margin:0 auto 22px;background:var(--ic-ink);color:var(--ic-on);box-shadow:0 0 0 10px var(--surface-solid)}
 .fstep h3{font-size:20px}
 .fstep p{font-size:15px;color:var(--muted);margin:10px auto 0;max-width:300px}
-.fchip{display:inline-flex;align-items:center;gap:7px;margin-top:16px;font-size:12.5px;font-weight:700;padding:6px 12px;border-radius:var(--chipx-r);background:var(--tag-bg);color:var(--tag-ink)}
-.faq{max-width:820px}
-.center .faq{margin:0 auto}
+.fchip{display:inline-flex;margin-top:18px;font-size:12.5px;font-weight:700;padding:6px 13px;border-radius:var(--chipx-r);background:var(--tag-bg);color:var(--tag-ink)}
+
+/* faq */
+.faqg{display:grid;grid-template-columns:.8fr 1.2fr;gap:64px;align-items:start}
+.faqg .sh{margin-bottom:0;position:sticky;top:104px;text-align:left}
+.faqg .sh::before{margin-left:0}
+.faqg .sh a{display:inline-flex;align-items:center;gap:8px;margin-top:22px;font-weight:700;color:var(--link);text-underline-offset:4px}
 .faq details{border-bottom:1px solid var(--line)}
 .faq details:first-child{border-top:1px solid var(--line)}
-.faq summary{list-style:none;cursor:pointer;padding:19px 34px 19px 0;position:relative;font-family:var(--fh);font-weight:var(--hw);letter-spacing:var(--ht);font-size:18px;line-height:1.35}
+.faq summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:1fr 28px;gap:16px;align-items:center;padding:22px 0;font-family:var(--fh);font-weight:var(--hw);letter-spacing:var(--ht);font-size:18px;line-height:1.35;transition:color .15s}
 .faq summary::-webkit-details-marker{display:none}
-.faq summary::after{content:"+";position:absolute;right:2px;top:15px;font-family:var(--fb);font-weight:400;font-size:24px;color:var(--muted)}
-.faq details[open] summary::after{content:"\2212"}
-.faq p{padding:0 0 20px;color:var(--muted);max-width:700px}
+.faq summary:hover{color:var(--link)}
+.faq summary::after{content:"";width:28px;height:28px;border-radius:50%;background:var(--tag-bg) center/12px 12px no-repeat;background-image:linear-gradient(var(--tag-ink),var(--tag-ink)),linear-gradient(var(--tag-ink),var(--tag-ink));background-size:12px 2px,2px 12px;background-position:center;transition:transform .25s ease-out}
+.faq details[open] summary::after{transform:rotate(135deg)}
+.faq details p{padding:0 44px 24px 0;color:var(--muted)}
+.faq details[open] p{animation:fadein .35s ease-out}
+@keyframes fadein{from{opacity:0;transform:translateY(-6px)}}
 .faq p a{color:var(--link);font-weight:700}
 
 /* inquire */
-.ask{background:var(--band-bg);color:var(--band-ink);border-top:var(--band-bd)}
-.ask{text-align:center;padding-bottom:68px}
-.ask .ai{max-width:660px;margin:0 auto}
-.ask h2{color:var(--band-ink)}
-.ask .sub{color:var(--band-muted);margin-left:auto;margin-right:auto}
-.ask .mail{display:inline-flex;align-items:center;gap:8px;margin-top:18px;font-weight:700;color:var(--band-hl);text-underline-offset:4px}
-.ask form{margin-top:34px;text-align:left}
-.ask .chips{justify-content:center}.ask .chips legend{width:100%;text-align:center}
-.ask .send{flex-direction:column;justify-content:center;margin-top:6px}
-.ask .send .cta{min-width:220px}
-form{display:grid;gap:16px}
-.f2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-label.fl{display:grid;gap:7px;font-size:13.5px;font-weight:700}
-input[type=email],input[type=text],textarea{width:100%;font:inherit;font-size:16px;color:var(--band-ink);background:var(--in-bg);border:1px solid var(--in-bd);border-radius:var(--in-r);padding:13px 14px}
+.ask{text-align:center}
+.ask .ai{max-width:680px;margin:0 auto}
+.ask .lead{margin-left:auto;margin-right:auto}
+.ask .mail{display:inline-flex;align-items:center;gap:8px;margin-top:20px;font-weight:700;color:var(--band-hl);text-underline-offset:4px}
+form{display:grid;gap:18px;margin-top:36px;text-align:left;padding:var(--pad);border:1px solid var(--band-line);border-radius:var(--r);background:rgba(255,255,255,.04)}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+label.fl{display:grid;gap:8px;font-size:13.5px;font-weight:700}
+input[type=email],input[type=text],textarea{width:100%;font:inherit;font-size:16px;color:var(--band-ink);background:var(--in-bg);border:1px solid var(--in-bd);border-radius:var(--in-r);padding:13px 15px;transition:border-color .15s,box-shadow .15s}
+input:focus,textarea:focus{outline:0;border-color:var(--band-hl);box-shadow:0 0 0 3px color-mix(in srgb,var(--band-hl) 28%,transparent)}
 input::placeholder,textarea::placeholder{color:var(--band-muted);opacity:.7}
 textarea{min-height:120px;resize:vertical}
-.chips{display:flex;flex-wrap:wrap;gap:8px;border:0;padding:0;margin:0}
-.chips legend{font-size:13.5px;font-weight:700;padding:0;margin-bottom:9px}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;border:0;padding:0;margin:0}
+.chips legend{width:100%;text-align:center;font-size:13.5px;font-weight:700;padding:0;margin-bottom:10px}
 .chips label{cursor:pointer}
 .chips input{position:absolute;opacity:0;pointer-events:none}
-.chips span{display:block;padding:9px 14px;border:1px solid var(--in-bd);border-radius:var(--chip-r);font-size:14px;font-weight:600;background:var(--in-bg)}
+.chips span{display:block;padding:9px 15px;border:1px solid var(--in-bd);border-radius:var(--chip-r);font-size:14px;font-weight:600;background:var(--in-bg);transition:background .15s,border-color .15s,color .15s}
+.chips label:hover span{border-color:var(--band-hl)}
 .chips input:checked+span{background:var(--band-hl);border-color:var(--band-hl);color:var(--band-hlink)}
 .chips input:focus-visible+span{outline:3px solid var(--band-hl);outline-offset:2px}
-.send{display:flex;flex-wrap:wrap;align-items:center;gap:14px}
-.ask .cta{background:var(--band-hl);color:var(--band-hlink);box-shadow:none}
+.send{display:flex;flex-direction:column;align-items:center;gap:12px}
+.ask .cta{background:var(--band-hl);color:var(--band-hlink);box-shadow:none;min-width:230px}
 #inqStatus{font-size:14px;color:var(--band-muted)}
 .hp{position:absolute;left:-9999px}
 
-footer{background:var(--ft-bg);color:var(--ft-ink);padding:34px 0;font-size:13.5px;border-top:var(--ft-bd)}
-footer .w{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between}
-footer nav{display:flex;flex-wrap:wrap;gap:8px 20px}
+footer{background:var(--ft-bg);color:var(--ft-ink);padding:36px 0;font-size:13.5px;border-top:var(--ft-bd)}
+footer .w{display:flex;flex-wrap:wrap;gap:14px 28px;justify-content:space-between;align-items:center}
+footer nav{display:flex;flex-wrap:wrap;gap:8px 22px}
 footer a{text-underline-offset:3px}
-footer p{max-width:620px;opacity:.8}
+footer p{max-width:600px;opacity:.82}
 
-@media(max-width:900px){
-  .split .hero-in,.one .g,.aud,.reach .g{grid-template-columns:1fr;gap:34px}
+/* motion */
+html.anim .rv{opacity:0;transform:translateY(20px);transition:opacity .65s ease-out,transform .65s cubic-bezier(.2,.7,.2,1)}
+html.anim .rv.in{opacity:1;transform:none}
+html.anim .d1{transition-delay:.08s}html.anim .d2{transition-delay:.16s}html.anim .d3{transition-delay:.24s}
+html.anim .rv:not(.in) .bar-row s,html.anim .rv:not(.in) .nb{transform:scaleX(0)}
+html.anim #chart polyline{stroke-dasharray:3200;stroke-dashoffset:3200;animation:draw 2.2s ease-out .3s forwards}
+html.anim #spark path.l{stroke-dasharray:900;stroke-dashoffset:900;animation:draw 2s ease-out .4s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+
+@media(max-width:960px){
+  :root{--sec:72px;--pad:22px;--gap:18px}
+  .split .hero-in,.one .g,.reach .g,.faqg{grid-template-columns:1fr;gap:40px}
+  .hero{padding:60px 0 56px}
+  .center .stats-g{grid-template-columns:1fr 1fr}.center .stat:nth-child(2n){border-right:0}
+  .chartc{grid-template-columns:1fr}.chartc .side{border-left:0;border-top:1px solid var(--line);grid-template-rows:none;grid-template-columns:1fr 1fr}.kv{padding:16px var(--pad)}.kv:nth-child(2){border-top:0}.kv:nth-child(2n){border-left:1px solid var(--line)}
   .aud3,.plc{grid-template-columns:1fr}
-  .pl.core{padding:24px}.pl{padding:22px}
-  .flow{grid-template-columns:1fr;gap:34px;padding:34px 20px}.flow::before,.flow::after{display:none}
-  .nrow{grid-template-columns:1fr auto;gap:4px 14px;padding:14px 16px}.nrow .who{display:none}.nrow .lk{grid-column:1;grid-row:2;text-align:left;font-size:14px}.nrow .n{grid-column:2;grid-row:1}.nrow.nhead span:last-child{display:none}
-  .center .stats-g{grid-template-columns:1fr 1fr}
-  .hide-m{display:none}
+  .pl.core{padding:26px;grid-template-columns:52px 1fr}.pl.core .ic{width:52px;height:52px}.pl.core h3{font-size:21px}
+  .flow{grid-template-columns:1fr;gap:38px;padding:36px 20px}.flow::before,.flow::after{display:none}
+  .faqg .sh{position:static}
+  .nrow{grid-template-columns:1fr auto;gap:4px 14px}.nrow .who{display:none}.nrow .lk{grid-column:1;grid-row:2;text-align:left;font-size:14px}.nrow .n{grid-column:2;grid-row:1}.nrow.nhead span:last-child{display:none}
   .bar nav a.back{display:none}
   .f2{grid-template-columns:1fr}
-  .t td,.t th{padding:13px 14px}
+  .sh{margin-bottom:34px}
 }
-@media(max-width:520px){.w{padding:0 18px}.stat{padding:16px}.logo{transform:scale(.88);transform-origin:left center}}
-html.anim .rv{opacity:0;transform:translateY(18px);transition:opacity .6s ease-out,transform .6s cubic-bezier(.2,.7,.2,1)}
-html.anim .rv.in{opacity:1;transform:none}
-html.anim .plc .rv:nth-child(3),html.anim .aud3 .rv:nth-child(2),html.anim .why .rv:nth-child(2){transition-delay:.08s}
-html.anim .aud3 .rv:nth-child(3),html.anim .why .rv:nth-child(3){transition-delay:.16s}html.anim .why .rv:nth-child(4){transition-delay:.24s}
-html.anim .rv:not(.in) .bar-row s{transform:scaleX(0)}
-html.anim #chart polyline{stroke-dasharray:3200;stroke-dashoffset:3200;animation:draw 2.2s ease-out .3s forwards}
-@keyframes draw{to{stroke-dashoffset:0}}
-.card{transition:border-color .2s ease-out}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}.mq-t{flex-wrap:wrap;justify-content:center;width:auto;row-gap:14px}.mq-t li[aria-hidden]{display:none}.mq{-webkit-mask-image:none;mask-image:none}}
+@media(max-width:560px){.w{padding:0 18px}.logo{transform:scale(.88);transform-origin:left center}.ch{grid-template-columns:44px 1fr;row-gap:6px}.ch .ic{width:44px;height:44px}.ch .n{grid-column:2;font-size:20px}.pl{grid-template-columns:1fr}.devw{grid-template-columns:88px 1fr}.donut{width:88px;height:88px}.faq details p{padding-right:0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}.mq-t{flex-wrap:wrap;justify-content:center;width:auto;row-gap:14px}.mq-t li[aria-hidden]{display:none}.mq-t li{padding:0 16px}.mq-t li::after{display:none}.mq{-webkit-mask-image:none;mask-image:none}}
 
 </style>
 </head>
 <body class="center">
-<header class="bar"><div class="w bar-in"><a class="logo" aria-label="ETFTotalReturns.com home" href="/" style="text-decoration:none;color:#34D399;font-family:Sora, sans-serif;font-weight:800;font-style:normal;font-size:20px;letter-spacing:-0.5px;display:block;line-height:32px;flex-shrink:1;vertical-align:baseline;">📈 ETF Total Returns</a><nav><a class="back" href="/">Back to ETFTotalReturns.com</a><a class="cta sm" href="#inquire" data-cta="bar">Request rates</a></nav></div></header>
+<header class="bar"><div class="w bar-in"><a class="logo" aria-label="ETFTotalReturns.com home" href="/" style="text-decoration:none;color:#34D399;font-family:Sora, sans-serif;font-weight:800;font-style:normal;font-size:20px;letter-spacing:-0.5px;display:block;line-height:32px;flex-shrink:1;vertical-align:baseline;">📈 ETF Total Returns</a><nav><a class="back" href="/">Back to ETFTotalReturns.com</a><a class="cta sm glow" href="#inquire" data-cta="bar">Request rates</a></nav></div></header>
 
 <section class="hero"><div class="w hero-in">
   <div class="hero-copy">
     <div class="eyebrow"><i></i>For ETF issuers and financial brands</div>
     <h1>Advertise your ETF next to the number investors compare: <em>total return.</em></h1>
     <p class="lede">ETFTotalReturns.com shows total and annualized returns for income ETFs, with a scorecard for every fund and 300+ head-to-head matchups. One sponsor at a time holds the banner above the database and on every comparison page.</p>
-    <div class="btns"><a class="cta" href="#inquire" data-cta="hero">Request rates and availability</a><a class="btn2" href="#audience" data-cta="hero-numbers">See the live numbers</a></div>
+    <div class="btns"><a class="cta glow" href="#inquire" data-cta="hero">Request rates and availability <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="btn2" href="#audience" data-cta="hero-numbers">See the live numbers</a></div>
+    <ul class="trust"><li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>One sponsor at a time</li><li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Sold directly by the founder</li><li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Reply within one business day</li></ul>
   </div>
   <div class="stats" aria-label="Live traffic">
-    <div class="stats-h"><span>ETFTotalReturns.com traffic</span><span><i></i>Live from Google Analytics</span></div>
+    <div class="stats-h"><span>ETFTotalReturns.com traffic</span><span><i class="dot"></i>Live from Google Analytics</span></div>
     <div class="stats-g">
       <div class="stat"><i class="si"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></i><b data-live="views30">4,508</b><span>page views, last 30 days</span></div>
       <div class="stat"><i class="si"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg></i><b data-live="users30">1,641</b><span>visitors, last 30 days</span></div>
       <div class="stat"><i class="si"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2.5-7 5 14 2.5-7h4"/></svg></i><b data-live="events30">12,622</b><span>events, last 30 days</span></div>
       <div class="stat"><i class="si"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg></i><b data-net="views30">109,466</b><span>page views across our 15 sites, 30 days</span></div>
     </div>
+    <div class="sparkw"><small>Daily page views, last 90 days</small><svg id="spark" viewBox="0 0 300 58" preserveAspectRatio="none" aria-hidden="true"></svg></div>
     <div class="stats-f" id="gaSrc">Google Analytics 4, Nov 24 to Dec 23, 2026. Automated bot traffic is left out.</div>
   </div>
 </div></section>
 
 <section class="partners"><div class="w"><h2 class="ph">Brands that have advertised with our network</h2></div><div class="mq"><ul class="mq-t"><li>REX Shares</li><li>VistaShares</li><li>VegaShares</li><li>IncomeShares</li><li>Liquid Strategies</li><li>Tuttle Capital</li><li>GraniteShares</li><li>Aptus Capital Advisors</li><li>TappAlpha</li><li>FAST Graphs</li><li>StockAnalysis</li><li>Wolf Financial</li><li>Kalshi</li><li aria-hidden="true">REX Shares</li><li aria-hidden="true">VistaShares</li><li aria-hidden="true">VegaShares</li><li aria-hidden="true">IncomeShares</li><li aria-hidden="true">Liquid Strategies</li><li aria-hidden="true">Tuttle Capital</li><li aria-hidden="true">GraniteShares</li><li aria-hidden="true">Aptus Capital Advisors</li><li aria-hidden="true">TappAlpha</li><li aria-hidden="true">FAST Graphs</li><li aria-hidden="true">StockAnalysis</li><li aria-hidden="true">Wolf Financial</li><li aria-hidden="true">Kalshi</li></ul></div></section>
 
-<section class="one" id="one"><div class="w g">
-  <figure class="shot"><div class="pic"><img src="https://topdividendetfs.com/images/advertise-etr.webp" alt="The ETFTotalReturns.com homepage, showing where the single sponsor placement appears" width="1280" height="800" loading="lazy"><div class="slotbox" style="left:10.94%;top:60.82%;width:78.12%;height:18.60%"><b>The sponsor placement</b></div></div><figcaption>The sponsor banner sits above the ETF database on the homepage and carries through the scorecards and matchup pages.</figcaption></figure>
+<section class="sec band one" id="one"><div class="w g">
+  <figure class="shot"><div class="frame"><div class="frame-top"><i></i><i></i><i></i><span>etftotalreturns.com</span></div><div class="pic"><img src="https://topdividendetfs.com/images/advertise-etr.webp" alt="The ETFTotalReturns.com homepage, showing where the single sponsor placement appears" width="1280" height="800" loading="lazy"><div class="slotbox" style="left:10.94%;top:60.82%;width:78.12%;height:18.60%"><b>The sponsor placement</b></div></div></div><figcaption>The sponsor banner sits above the ETF database on the homepage and carries through the scorecards and matchup pages.</figcaption></figure>
   <div>
     <h2>One sponsor. <em>The whole site.</em></h2>
-    <p class="sub">The ETFTotalReturns.com sponsorship is sold to one ETF issuer or financial brand at a time. While you hold it, yours is the only ad on the site.</p>
-    <ul class="why"><li><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10.5l4 4 8-9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Every impression is yours</b><p>There is no rotation and no second advertiser. A competing fund never appears beside, above or after your banner.</p></div></li><li><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10.5l4 4 8-9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Readers see the same name again and again</b><p>About 41% of visits to ETFTotalReturns.com are direct: bookmarks, typed-in addresses and returning readers. With one sponsor, every repeat visit builds recognition for a single brand.</p></div></li><li><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10.5l4 4 8-9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Simple for compliance</b><p>One fixed placement with your disclosure line and prospectus link under it, and nothing programmatic around it. Your team approves one creative and knows exactly where it runs.</p></div></li><li><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10.5l4 4 8-9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Sold directly, at a flat rate</b><p>No ad network, no auction and no impressions math. You agree a term with the founder and the placement is yours until it ends.</p></div></li></ul>
+    <p class="lead">The ETFTotalReturns.com sponsorship is sold to one ETF issuer or financial brand at a time. While you hold it, yours is the only ad on the site.</p>
+    <ul class="why"><li><span class="ck"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><div><b>Every impression is yours</b><p>There is no rotation and no second advertiser. A competing fund never appears beside, above or after your banner.</p></div></li><li><span class="ck"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><div><b>Readers see the same name again and again</b><p>About 41% of visits to ETFTotalReturns.com are direct: bookmarks, typed-in addresses and returning readers. With one sponsor, every repeat visit builds recognition for a single brand.</p></div></li><li><span class="ck"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><div><b>Simple for compliance</b><p>One fixed placement with your disclosure line and prospectus link under it, and nothing programmatic around it. Your team approves one creative and knows exactly where it runs.</p></div></li><li><span class="ck"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><div><b>Sold directly, at a flat rate</b><p>No ad network, no auction and no impressions math. You agree a term with the founder and the placement is yours until it ends.</p></div></li></ul>
   </div>
 </div></section>
 
-<section id="audience"><div class="w">
-  <div class="sh"><h2>Investors checking whether the yield was worth it.</h2><p class="sub">Readers here have moved past the headline yield. They want to know what a fund actually returned with distributions reinvested, and how it compares with the fund next to it. Your banner is there while they do that math.</p></div>
-  <div class="aud">
-    <div class="card"><div class="card-h"><span class="ct"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Daily page views</span> <small id="chRange"></small></div><div class="chartw"><svg id="chart" viewBox="0 0 760 250" role="img" aria-label="Daily page views on ETFTotalReturns.com over the last 90 days"></svg><div id="chTip">Hover or tap the chart for a day's numbers. The line is the 7-day average.</div></div></div>
-    <div class="card"><div class="card-h"><span class="ct"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>At a glance</span> <small>Google Analytics</small></div><div class="rows"><table class="mini"><tbody>
-      <tr><td>Visits, last 30 days</td><td class="n" data-live="sessions30">2,222</td></tr>
-      <tr><td>Page views, last 90 days</td><td class="n" data-live="views90">10,748</td></tr>
-      <tr><td>Visitors, last 90 days</td><td class="n" data-live="users90">3,719</td></tr>
-      <tr><td>Events, last 30 days</td><td class="n" data-live="events30">12,622</td></tr>
-      <tr><td>Network page views, last 90 days</td><td class="n" data-net="views90">288,058</td></tr>
-    </tbody></table></div></div>
+<section class="sec" id="audience"><div class="w">
+  <div class="sh"><h2>Investors checking whether the yield was worth it.</h2><p>Readers here have moved past the headline yield. They want to know what a fund actually returned with distributions reinvested, and how it compares with the fund next to it. Your banner is there while they do that math.</p></div>
+  <div class="card chartc">
+    <div class="cmain"><div class="card-h"><span class="ct"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Daily page views</span> <small id="chRange"></small></div><svg id="chart" viewBox="0 0 760 250" role="img" aria-label="Daily page views on ETFTotalReturns.com over the last 90 days"></svg><div id="chTip">Hover or tap the chart for a day's numbers. The line is the 7-day average.</div></div>
+    <div class="side">
+      <div class="kv"><b class="num" data-live="sessions30">2,222</b><span>visits, last 30 days</span></div>
+      <div class="kv"><b class="num" data-live="views90">10,748</b><span>page views, last 90 days</span></div>
+      <div class="kv"><b class="num" data-live="users90">3,719</b><span>visitors, last 90 days</span></div>
+      <div class="kv"><b class="num" data-net="views90">288,058</b><span>network page views, last 90 days</span></div>
+    </div>
   </div>
   <div class="aud3">
     <div class="card"><div class="card-h"><span class="ct"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18z"/></svg>Where readers are</span></div><div class="rows" id="ctryBody"><div class="bar-row"><span>United States</span><span class="num">67%</span><i><s style="width:67%"></s></i></div><div class="bar-row"><span>Canada</span><span class="num">9%</span><i><s style="width:9%"></s></i></div><div class="bar-row"><span>Brazil</span><span class="num">3%</span><i><s style="width:3%"></s></i></div><div class="bar-row"><span>United Kingdom</span><span class="num">1%</span><i><s style="width:1%"></s></i></div></div></div>
-    <div class="card"><div class="card-h"><span class="ct"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>How they find the site</span></div><div class="rows" id="chanBody"><div class="bar-row"><span>Referral and our network</span><span class="num">46%</span><i><s style="width:46%"></s></i></div><div class="bar-row"><span>Direct (bookmarks, typed in, returning)</span><span class="num">41%</span><i><s style="width:41%"></s></i></div><div class="bar-row"><span>Search</span><span class="num">7%</span><i><s style="width:7%"></s></i></div><div class="bar-row"><span>Social (X, YouTube, Facebook)</span><span class="num">1%</span><i><s style="width:1%"></s></i></div></div></div>
-    <div class="card"><div class="card-h"><span class="ct"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18h2"/></svg>What they read on</span></div><div class="rows" id="devBody"><div class="bar-row"><span>Desktop</span><span class="num">66%</span><i><s style="width:66%"></s></i></div><div class="bar-row"><span>Mobile</span><span class="num">32%</span><i><s style="width:32%"></s></i></div><div class="bar-row"><span>Tablet</span><span class="num">2%</span><i><s style="width:2%"></s></i></div></div></div>
+    <div class="card d1"><div class="card-h"><span class="ct"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>How they find the site</span></div><div class="rows" id="chanBody"><div class="bar-row"><span>Referral and our network</span><span class="num">46%</span><i><s style="width:46%"></s></i></div><div class="bar-row"><span>Direct (bookmarks, typed in, returning)</span><span class="num">41%</span><i><s style="width:41%"></s></i></div><div class="bar-row"><span>Search</span><span class="num">7%</span><i><s style="width:7%"></s></i></div><div class="bar-row"><span>Social (X, YouTube, Facebook)</span><span class="num">1%</span><i><s style="width:1%"></s></i></div></div></div>
+    <div class="card d2"><div class="card-h"><span class="ct"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18h2"/></svg>What they read on</span></div><div class="devw"><div class="donut"><svg id="donut" viewBox="0 0 42 42" aria-hidden="true"></svg><span id="donutN"></span></div><div class="rows" id="devBody"><div class="bar-row"><span>Desktop</span><span class="num">66%</span><i><s style="width:66%"></s></i></div><div class="bar-row"><span>Mobile</span><span class="num">32%</span><i><s style="width:32%"></s></i></div><div class="bar-row"><span>Tablet</span><span class="num">2%</span><i><s style="width:2%"></s></i></div></div></div></div>
   </div>
-  <p class="note">Every figure here comes from the ETFTotalReturns.com Google Analytics 4 property and refreshes daily. Visits that Analytics attributes to automated traffic from Singapore and China are excluded so the numbers reflect real readers. Read-only Analytics screenshots are available to any serious partner.</p>
+  <p class="note">Every figure comes from the ETFTotalReturns.com Google Analytics 4 property and refreshes daily. Visits that Analytics attributes to automated traffic from Singapore and China are excluded, so the numbers reflect real readers. Read-only Analytics screenshots are available to any serious partner.</p>
 </div></section>
 
-<section class="reach" id="reach" style="padding-top:0"><div class="w g">
-  <div><div class="big">100K+</div><h2>followers on X, and we send them here.</h2><p class="sub">Most finance sites wait for Google to send readers. We post our own rankings, payout news and articles to these accounts every day, so new readers arrive already interested in ETF total returns. A sponsorship can include posts to the same accounts.</p></div>
-  <div><div class="tw"><table class="t"><thead><tr><th>Channel</th><th class="n">Audience</th></tr></thead><tbody><tr><td><b>X &middot; @DevotedDividend</b><small>The founder's account. Dividend and income ETF investors who follow his portfolio and picks.</small></td><td class="n">87K+</td></tr><tr><td><b>X &middot; @TopDividendETFs</b><small>Daily rankings, payout news and the weekly community vote.</small></td><td class="n">13K+</td></tr><tr><td><b>YouTube</b><small>Five channels covering dividend and ETF investing. Sponsor reads and fund walk-throughs.</small></td><td class="n">5 channels</td></tr><tr><td><b>Email, Facebook, Reddit</b><small>Our email list, the Top Dividend ETFs Facebook page and r/TopDividendETFs.</small></td><td class="n">Ongoing</td></tr></tbody></table></div><p class="note" style="text-align:left;margin-left:0">Follower counts checked December 24, 2026. Sponsored posts are always labeled.</p></div>
+<section class="sec alt reach" id="reach"><div class="w g">
+  <div><div class="big">100K+</div><h2>followers on X, and we send them here.</h2><p>Most finance sites wait for Google to send readers. We post our own rankings, payout news and articles to these accounts every day, so new readers arrive already interested in ETF total returns. A sponsorship can include posts to the same accounts.</p></div>
+  <div><div class="card chs"><div class="ch"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4l14 16M19 4 5 20"/></svg></div><div><b>@DevotedDividend</b><small>The founder's account. Dividend and income ETF investors who follow his portfolio and picks.</small></div><span class="n">87K+</span></div><div class="ch"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4l14 16M19 4 5 20"/></svg></div><div><b>@TopDividendETFs</b><small>Daily rankings, payout news and the weekly community vote.</small></div><span class="n">13K+</span></div><div class="ch"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="m10 9 5 3-5 3z"/></svg></div><div><b>YouTube</b><small>Five channels covering dividend and ETF investing. Sponsor reads and fund walk-throughs.</small></div><span class="n">5 channels</span></div><div class="ch"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></div><div><b>Email, Facebook, Reddit</b><small>Our email list, the Top Dividend ETFs Facebook page and r/TopDividendETFs.</small></div><span class="n">Ongoing</span></div></div><p class="note" style="text-align:left;margin-left:0">Follower counts checked December 24, 2026. Sponsored posts are always labeled.</p></div>
 </div></section>
 
-<section id="placements" style="padding-top:0"><div class="w">
-  <div class="sh"><h2>One core placement. Add reach if you want it.</h2><p class="sub">The sponsorship is the product. X, YouTube and sponsored research are there when a launch or a campaign needs more than a banner.</p></div>
+<section class="sec" id="placements"><div class="w">
+  <div class="sh"><h2>One core placement. Add reach if you want it.</h2><p>The sponsorship is the product. X, YouTube and sponsored research are there when a launch or a campaign needs more than a banner.</p></div>
   <div class="plc"><article class="card pl core"><div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 13h10M7 16.5h6"/></svg></div><div><h3>Exclusive site sponsorship<span class="tag">Core</span></h3><p>Your banner directly above the ETF returns database, with a matching banner at the bottom, on every page of ETFTotalReturns.com. No other advertiser runs while you do.</p><ul class="specs"><li>728 &times; 90, or responsive</li><li>PNG, JPG or GIF</li><li>Click-through link with UTM tags</li><li>Disclosure line and prospectus link</li><li>Banner design included</li></ul></div></article><article class="card pl"><div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 18-5v12L3 13z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg></div><div><h3>Sponsored posts on X<span class="tag">Add-on</span></h3><p>Posts, threads or a long-form X Article about your fund from @DevotedDividend (87K+ followers) and @TopDividendETFs (13K+). We write them, you approve them.</p><ul class="specs"><li>Labeled as sponsored</li><li>Compliance review before posting</li></ul></div></article><article class="card pl"><div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="m10 9 5 3-5 3z"/></svg></div><div><h3>YouTube integration<span class="tag">Add-on</span></h3><p>A sponsor read inside a regular video, or a dedicated walk-through of your fund's fact sheet, published across our five channels.</p><ul class="specs"><li>30 to 60 second read</li><li>or a dedicated video</li><li>Link in the description</li></ul></div></article><article class="card pl"><div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg></div><div><h3>Sponsored research article<span class="tag">Add-on</span></h3><p>A plain-English article or Q&amp;A about your fund, published on ETFTotalReturns.com and labeled as sponsored. It stays up and keeps getting found in search.</p><ul class="specs"><li>Live fund data embedded</li><li>Your disclosures included</li></ul></div></article><article class="card pl"><div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 16.5c-1.5 1.3-2 5-2 5s3.7-.5 5-2c.7-.8.7-2.1-.1-2.9a2.2 2.2 0 0 0-2.9-.1z"/><path d="m12 15-3-3a22 22 0 0 1 2-4A12.9 12.9 0 0 1 22 2c0 2.7-.8 7.5-6 11a22 22 0 0 1-4 2z"/><path d="M9 12H4s.6-3 2-4c1.6-1.1 5 0 5 0M12 15v5s3-.6 4-2c1.1-1.6 0-5 0-5"/></svg></div><div><h3>New fund launch<span class="tag">Package</span></h3><p>For a new ETF: the site sponsorship plus coordinated X posts and a video in launch week, so income investors see the ticker from day one.</p><ul class="specs"><li>Timed to your listing date</li></ul></div></article></div>
   
 </div></section>
 
-<section id="network" style="padding-top:0"><div class="w">
-  <div class="sh"><h2>Fifteen sites. One sponsor on each.</h2><p class="sub">ETFTotalReturns.com is one of 15 sites run by Dividend Empire, each built for one kind of investor. Book this site alone, or add others for a wider campaign at a bundled rate.</p></div>
-  <div class="card net"><div class="nrow nhead"><span>Site</span><span class="who">Who reads it</span><span class="n">Page views, 30 days</span><span></span></div><div class="nrow"><a class="nm" href="https://topdividendetfs.com/">TopDividendETFs.com</a><span class="who">Dividend ETF investors comparing the Top 100 income funds</span><span class="n" data-site="tde">58,627</span><span class="lk"><a href="https://topdividendetfs.com/advertise">Advertise here</a></span></div><div class="nrow"><a class="nm" href="https://weeklyetfs.com/">WeeklyETFs.com</a><span class="who">Weekly-pay and option-income ETF investors</span><span class="n" data-site="weekly">12,280</span><span class="lk"><a href="https://weeklyetfs.com/advertise">Advertise here</a></span></div><div class="nrow"><a class="nm" href="https://everythingetfs.com/">EverythingETFs.com</a><span class="who">Investors researching any U.S. ETF: rankings, screeners, new filings</span><span class="n" data-site="everything">9,085</span><span class="lk"><a href="https://everythingetfs.com/advertise">Advertise here</a></span></div><div class="nrow me"><a class="nm" href="https://etftotalreturns.com/">ETFTotalReturns.com</a><span class="who">Investors comparing total and annualized returns</span><span class="n" data-site="etr">4,508</span><span class="lk"><span>This page</span></span></div><div class="nrow"><a class="nm" href="https://topetfs.com/">TopETFs.com</a><span class="who">Readers of daily ETF news and research</span><span class="n" data-site="topetfs">5,753</span><span class="lk"><a href="https://topetfs.com/advertise">Advertise here</a></span></div><div class="nrow"><a class="nm" href="https://topdividendetfspro.com/">TopDividendETFsPRO.com</a><span class="who">Paying members of our premium ETF terminal</span><span class="n" data-site="pro">5,525</span><span class="lk"><a href="https://topdividendetfspro.com/advertise">Advertise here</a></span></div><div class="nrow"><a class="nm" href="https://monthlyetfs.com/">MonthlyETFs.com</a><span class="who">Monthly dividend ETF investors</span><span class="n" data-site="monthly">4,892</span><span class="lk"><a href="https://monthlyetfs.com/advertise">Advertise here</a></span></div><div class="nrow"><a class="nm" href="https://devoteddividend.com/">DevotedDividend.com</a><span class="who">Followers of the founder's public dividend portfolio</span><span class="n" data-site="devoted">2,655</span><span class="lk"><a href="https://devoteddividend.com/advertise">Advertise here</a></span></div><div class="nrow"><a class="nm" href="https://dividendprojection.com/">DividendProjection.com</a><span class="who">Investors projecting the income a fund could pay</span><span class="n" data-site="divproj">1,817</span><span class="lk"><a href="https://dividendprojection.com/advertise">Advertise here</a></span></div><div class="nrow"><a class="nm" href="https://growthetfs.com/">GrowthETFs.com</a><span class="who">Growth ETF investors</span><span class="n" data-site="growth">1,518</span><span class="lk"><a href="https://growthetfs.com/advertise">Advertise here</a></span></div><div class="nrow"><a class="nm" href="https://topdividendtools.com/">TopDividendTools.com</a><span class="who">Dividend investors choosing trackers, screeners and apps</span><span class="n" data-site="tools">1,367</span><span class="lk"><a href="https://topdividendtools.com/advertise">Advertise here</a></span></div><div class="nrow"><a class="nm" href="https://topspaceetfs.com/">TopSpaceETFs.com</a><span class="who">Space and aerospace ETF investors</span><span class="n" data-site="space">601</span><span class="lk"><a href="https://topspaceetfs.com/advertise">Advertise here</a></span></div><div class="nrow"><a class="nm" href="https://robotetfs.com/">RobotETFs.com</a><span class="who">Robotics, humanoid and automation ETF investors</span><span class="n" data-site="robot">360</span><span class="lk"><a href="https://robotetfs.com/advertise">Advertise here</a></span></div><div class="nrow"><a class="nm" href="https://photonicsetfs.com/">PhotonicsETFs.com</a><span class="who">Photonics ETF investors</span><span class="n" data-site="photonics">320</span><span class="lk"><a href="https://photonicsetfs.com/advertise">Advertise here</a></span></div><div class="nrow"><a class="nm" href="https://everystocktool.com/">EveryStockTool.com</a><span class="who">Investors choosing stock market tools</span><span class="n" data-site="stocktool">158</span><span class="lk"><a href="https://everystocktool.com/advertise">Advertise here</a></span></div><div class="nrow ntot"><span>All 15 sites</span><span class="who"></span><span class="n" data-net="views30">109,466</span><span></span></div></div>
+<section class="sec alt" id="network"><div class="w">
+  <div class="sh"><h2>Fifteen sites. One sponsor on each.</h2><p>ETFTotalReturns.com is one of 15 sites run by Dividend Empire, each built for one kind of investor. Book this site alone, or add others for a wider campaign at a bundled rate.</p></div>
+  <div class="card net"><div class="nrow nhead"><span>Site</span><span class="who">Who reads it</span><span class="n">Page views, 30 days</span><span></span></div><div class="nrow"><a class="nm" href="https://topdividendetfs.com/">TopDividendETFs.com</a><span class="who">Dividend ETF investors comparing the Top 100 income funds</span><span class="n" data-site="tde">58,627</span><span class="lk"><a href="https://topdividendetfs.com/advertise">Advertise here <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></span><i class="nb" style="--p:100%"></i></div><div class="nrow"><a class="nm" href="https://weeklyetfs.com/">WeeklyETFs.com</a><span class="who">Weekly-pay and option-income ETF investors</span><span class="n" data-site="weekly">12,280</span><span class="lk"><a href="https://weeklyetfs.com/advertise">Advertise here <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></span><i class="nb" style="--p:46%"></i></div><div class="nrow"><a class="nm" href="https://everythingetfs.com/">EverythingETFs.com</a><span class="who">Investors researching any U.S. ETF: rankings, screeners, new filings</span><span class="n" data-site="everything">9,085</span><span class="lk"><a href="https://everythingetfs.com/advertise">Advertise here <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></span><i class="nb" style="--p:39%"></i></div><div class="nrow me"><a class="nm" href="https://etftotalreturns.com/">ETFTotalReturns.com</a><span class="who">Investors comparing total and annualized returns</span><span class="n" data-site="etr">4,508</span><span class="lk"><span>This page</span></span><i class="nb" style="--p:28%"></i></div><div class="nrow"><a class="nm" href="https://topetfs.com/">TopETFs.com</a><span class="who">Readers of daily ETF news and research</span><span class="n" data-site="topetfs">5,753</span><span class="lk"><a href="https://topetfs.com/advertise">Advertise here <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></span><i class="nb" style="--p:31%"></i></div><div class="nrow"><a class="nm" href="https://topdividendetfspro.com/">TopDividendETFsPRO.com</a><span class="who">Paying members of our premium ETF terminal</span><span class="n" data-site="pro">5,525</span><span class="lk"><a href="https://topdividendetfspro.com/advertise">Advertise here <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></span><i class="nb" style="--p:31%"></i></div><div class="nrow"><a class="nm" href="https://monthlyetfs.com/">MonthlyETFs.com</a><span class="who">Monthly dividend ETF investors</span><span class="n" data-site="monthly">4,892</span><span class="lk"><a href="https://monthlyetfs.com/advertise">Advertise here <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></span><i class="nb" style="--p:29%"></i></div><div class="nrow"><a class="nm" href="https://devoteddividend.com/">DevotedDividend.com</a><span class="who">Followers of the founder's public dividend portfolio</span><span class="n" data-site="devoted">2,655</span><span class="lk"><a href="https://devoteddividend.com/advertise">Advertise here <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></span><i class="nb" style="--p:21%"></i></div><div class="nrow"><a class="nm" href="https://dividendprojection.com/">DividendProjection.com</a><span class="who">Investors projecting the income a fund could pay</span><span class="n" data-site="divproj">1,817</span><span class="lk"><a href="https://dividendprojection.com/advertise">Advertise here <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></span><i class="nb" style="--p:18%"></i></div><div class="nrow"><a class="nm" href="https://growthetfs.com/">GrowthETFs.com</a><span class="who">Growth ETF investors</span><span class="n" data-site="growth">1,518</span><span class="lk"><a href="https://growthetfs.com/advertise">Advertise here <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></span><i class="nb" style="--p:16%"></i></div><div class="nrow"><a class="nm" href="https://topdividendtools.com/">TopDividendTools.com</a><span class="who">Dividend investors choosing trackers, screeners and apps</span><span class="n" data-site="tools">1,367</span><span class="lk"><a href="https://topdividendtools.com/advertise">Advertise here <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></span><i class="nb" style="--p:15%"></i></div><div class="nrow"><a class="nm" href="https://topspaceetfs.com/">TopSpaceETFs.com</a><span class="who">Space and aerospace ETF investors</span><span class="n" data-site="space">601</span><span class="lk"><a href="https://topspaceetfs.com/advertise">Advertise here <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></span><i class="nb" style="--p:10%"></i></div><div class="nrow"><a class="nm" href="https://robotetfs.com/">RobotETFs.com</a><span class="who">Robotics, humanoid and automation ETF investors</span><span class="n" data-site="robot">360</span><span class="lk"><a href="https://robotetfs.com/advertise">Advertise here <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></span><i class="nb" style="--p:8%"></i></div><div class="nrow"><a class="nm" href="https://photonicsetfs.com/">PhotonicsETFs.com</a><span class="who">Photonics ETF investors</span><span class="n" data-site="photonics">320</span><span class="lk"><a href="https://photonicsetfs.com/advertise">Advertise here <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></span><i class="nb" style="--p:7%"></i></div><div class="nrow"><a class="nm" href="https://everystocktool.com/">EveryStockTool.com</a><span class="who">Investors choosing stock market tools</span><span class="n" data-site="stocktool">158</span><span class="lk"><a href="https://everystocktool.com/advertise">Advertise here <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></span><i class="nb" style="--p:5%"></i></div><div class="nrow ntot"><span>All 15 sites</span><span class="who"></span><span class="n" data-net="views30">109,466</span><span></span></div></div>
 </div></section>
 
-<section id="how" style="padding-top:0"><div class="w">
-  <div class="sh"><h2>Live in days, with compliance signed off first.</h2></div>
+<section class="sec" id="how"><div class="w">
+  <div class="sh"><h2>Live in days, with compliance signed off first.</h2><p>You deal directly with the founder. No ad network, no auction and no account manager relay.</p></div>
   <div class="card flow">
     <div class="fstep"><div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4z"/></svg></div><h3>Send a short inquiry</h3><p>Tell us the fund or product, your goals and timing.</p><span class="fchip">Reply within one business day</span></div>
     <div class="fstep"><div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.1 8 7.5 9.5 4.4-1.5 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4.5"/></svg></div><h3>Approve the creative</h3><p>Send your banner or have us design it, with your disclosures under every placement.</p><span class="fchip">Nothing runs without your sign-off</span></div>
@@ -465,13 +510,13 @@ html.anim #chart polyline{stroke-dasharray:3200;stroke-dashoffset:3200;animation
   </div>
 </div></section>
 
-<section id="faq" style="padding-top:0"><div class="w">
-  <div class="sh"><h2>Questions advertisers ask</h2></div>
+<section class="sec alt" id="faq"><div class="w faqg">
+  <div class="sh"><h2>Questions advertisers ask</h2><p>Not covered here? Email the founder and you will get a straight answer within one business day.</p><a href="mailto:Business@TopDividendETFs.com?subject=Advertising%20on%20ETFTotalReturns.com" data-cta="faq-email"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>Business@TopDividendETFs.com</a></div>
   <div class="faq"><details open><summary>How many advertisers run on ETFTotalReturns.com at once?</summary><p>One. The site sponsorship is sold to a single advertiser at a time, so your banner is the only ad a reader sees on any page. There is no rotation with other funds, no ad network and no programmatic filler.</p></details><details><summary>How much does it cost to advertise on ETFTotalReturns.com?</summary><p>Rates depend on the term and on which add-ons you include, so we quote each sponsorship directly. Send a short inquiry and we reply within one business day with availability and rates. Month-to-month and multi-month terms are both available.</p></details><details><summary>Where do the traffic numbers come from?</summary><p>Directly from the ETFTotalReturns.com Google Analytics 4 property. The numbers on this page cover the last 30 and 90 days and refresh automatically every day. Visits that Analytics attributes to automated bot traffic are excluded. We share read-only Analytics screenshots with any serious partner.</p></details><details><summary>Who is the audience?</summary><p>Self-directed income investors comparing ETFs on total return and annualized return, not yield alone. Many arrive on a head-to-head matchup of two funds, which is a strong signal that they are deciding between specific tickers.</p></details><details><summary>Can you work with our compliance team?</summary><p>Yes. Placements are fixed, so compliance approves one creative and knows exactly where it runs. We add your required disclosures and prospectus link under every banner, label all sponsored content, and nothing goes live until your team has approved it.</p></details><details><summary>Can we advertise an ETF on more than one site?</summary><p>Yes. ETFTotalReturns.com is part of the Dividend Empire network of 15 ETF and investing sites. You can book this site alone or combine several for a wider campaign at a bundled rate. The network table above links to each site's advertising page.</p></details><details><summary>Do you design the banner?</summary><p>If you want us to, at no extra cost. Send your fund details and brand guidelines and we will build the banner with your prospectus line on it, or run your own approved creative.</p></details></div>
 </div></section>
 
-<section class="ask" id="inquire"><div class="w"><div class="ai">
-  <h2>Ask for rates and availability.</h2><p class="sub">Tell us the fund or product, what you want from the campaign and when you would like to start. You will hear back from the founder within one business day, with availability and rates.</p><a class="mail" href="mailto:Business@TopDividendETFs.com?subject=Advertising%20on%20ETFTotalReturns.com" data-cta="email"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>Business@TopDividendETFs.com</a>
+<section class="sec band ask" id="inquire"><div class="w"><div class="ai">
+  <h2>Ask for rates and availability.</h2><p class="lead">Tell us the fund or product, what you want from the campaign and when you would like to start. You will hear back from the founder within one business day, with availability and rates.</p><a class="mail" href="mailto:Business@TopDividendETFs.com?subject=Advertising%20on%20ETFTotalReturns.com" data-cta="email"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>Business@TopDividendETFs.com</a>
   <form id="inq" novalidate>
     <div class="f2"><label class="fl">Work email<input type="email" name="email" autocomplete="email" placeholder="you@company.com" required></label><label class="fl">Name and company<input type="text" name="name" autocomplete="name" placeholder="Jane at Acme ETFs"></label></div>
     <fieldset class="chips"><legend>Interested in</legend><label><input type="checkbox" value="Site sponsorship"><span>Site sponsorship</span></label><label><input type="checkbox" value="X posts"><span>X posts</span></label><label><input type="checkbox" value="YouTube"><span>YouTube</span></label><label><input type="checkbox" value="Sponsored research"><span>Sponsored research</span></label><label><input type="checkbox" value="New fund launch"><span>New fund launch</span></label><label><input type="checkbox" value="Not sure yet"><span>Not sure yet</span></label></fieldset>
@@ -482,6 +527,19 @@ html.anim #chart polyline{stroke-dasharray:3200;stroke-dashoffset:3200;animation
 </div></div></section>
 
 <footer><div class="w"><p>&copy; 2026 Dividend Empire LLC. ETFTotalReturns.com is an independent publisher, not an investment adviser. Advertising is not an endorsement.</p><nav><a href="/">ETFTotalReturns.com</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="mailto:Business@TopDividendETFs.com">Business@TopDividendETFs.com</a></nav></div></footer>
+<script>
+window.__adv=function(d){
+  var dl=d.daily||[],sp=document.getElementById('spark');
+  if(sp&&dl.length>6){var n=dl.length,a=[],mx=1;for(var i=0;i<n;i++){var s=0,c=0;for(var k=Math.max(0,i-6);k<=i;k++){s+=dl[k][1];c++;}a.push(s/c);mx=Math.max(mx,s/c);}
+    var pts=a.map(function(v,i){return (i/(n-1)*300).toFixed(1)+','+(54-v/mx*48).toFixed(1);});
+    sp.innerHTML='<defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".3"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><path d="M0,58 L'+pts.join(' L')+' L300,58 Z" fill="url(#sg)"/><path class="l" d="M'+pts.join(' L')+'" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>';}
+  else if(sp){sp.parentNode.style.display='none';}
+  var dv=d.device||{},rows=[['mobile',dv.mobile||0],['desktop',dv.desktop||0],['tablet',dv.tablet||0]].sort(function(x,y){return y[1]-x[1];}),tot=rows.reduce(function(s,r){return s+r[1];},0),dn=document.getElementById('donut');
+  if(dn&&tot>0){var off=0,op=[1,.5,.22],h='<circle cx="21" cy="21" r="15.915" fill="none" stroke="currentColor" stroke-opacity=".1" stroke-width="5"/>';
+    rows.forEach(function(r,i){var p=r[1]/tot*100;if(p<=0)return;h+='<circle cx="21" cy="21" r="15.915" fill="none" stroke="currentColor" stroke-opacity="'+op[i]+'" stroke-width="5" stroke-dasharray="'+Math.max(0,p-1).toFixed(2)+' '+(100-Math.max(0,p-1)).toFixed(2)+'" stroke-dashoffset="'+(-off).toFixed(2)+'"/>';off+=p;});
+    dn.innerHTML=h;document.getElementById('donutN').textContent=Math.round(rows[0][1]/tot*100)+'%';}
+};
+</script>
 <script>
 (function(){
 var SITE='etr',API='https://script.google.com/macros/s/AKfycbzZonTmCbCOSjSeqwIGlDCQUGA76JOxYaSD8XVFGprubHcnDks-guD9sTGYPAmBlImA1A/exec';
@@ -497,7 +555,7 @@ function chart(d){var svg=document.getElementById('chart');if(!svg||!d||d.length
   for(var g=0;g<=top;g+=step){s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(g)+'" y2="'+y(g)+'" stroke="var(--line)"/><text x="'+(L-8)+'" y="'+(y(g)+4)+'" text-anchor="end">'+(g>=1000?(g/1000)+'k':g)+'</text>';}
   d.forEach(function(r,i){s+='<rect x="'+(x(i)-bw/2).toFixed(1)+'" y="'+y(r[1]).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(0,H-B-y(r[1])).toFixed(1)+'" fill="var(--chart-bar)"/>';});
   var pts=d.map(function(r,i){var a=0,c=0;for(var k=Math.max(0,i-6);k<=i;k++){a+=d[k][1];c++;}return x(i).toFixed(1)+','+y(a/c).toFixed(1);});
-  s+='<polyline points="'+pts.join(' ')+'" fill="none" stroke="var(--chart-line)" stroke-width="2.2" stroke-linejoin="round"/>';
+  s+='<defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--chart-line);stop-opacity:.26"/><stop offset="1" style="stop-color:var(--chart-line);stop-opacity:0"/></linearGradient></defs><polygon points="'+x(0).toFixed(1)+','+(H-B)+' '+pts.join(' ')+' '+x(n-1).toFixed(1)+','+(H-B)+'" fill="url(#cg)"/><polyline points="'+pts.join(' ')+'" fill="none" stroke="var(--chart-line)" stroke-width="2.2" stroke-linejoin="round"/>';
   var lab=function(v){return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+v.slice(4,6)-1]+' '+(+v.slice(6,8));};
   [0,Math.floor(n/3),Math.floor(2*n/3),n-1].forEach(function(i,j){s+='<text x="'+x(i)+'" y="'+(H-8)+'" text-anchor="'+(j===0?'start':j===3?'end':'middle')+'">'+lab(d[i][0])+'</text>';});
   s+='<line id="chX" y1="'+T+'" y2="'+(H-B)+'" stroke="var(--ink)" stroke-width="1" visibility="hidden"/><rect id="chHit" x="'+L+'" y="0" width="'+(W-L-R)+'" height="'+H+'" fill="transparent"/>';
@@ -512,7 +570,7 @@ function apply(d){if(!d||!d.views30)return;
   bars(document.getElementById('ctryBody'),(d.countries||[]).slice(0,4).map(function(r){return [r[0],Math.round(r[1])];}));
   bars(document.getElementById('chanBody'),chan(d.channel||{}));bars(document.getElementById('devBody'),devs(d.device||{}));
   
-  chart(d.daily);}
+  chart(d.daily);if(window.__adv)window.__adv(d);}
 function net(d){if(!d||!d.views30)return;document.querySelectorAll('[data-net]').forEach(function(el){var v=d[el.getAttribute('data-net')];if(v!=null)setNum(el,v);});
   if(d.list)document.querySelectorAll('[data-site]').forEach(function(el){var s=d.list[el.getAttribute('data-site')];if(s)el.textContent=fmt(s.views30);});}
 apply(BAKED);
@@ -532,9 +590,12 @@ f.addEventListener('submit',function(e){e.preventDefault();var em=f.email.value.
    .catch(function(){st.innerHTML='That did not go through. <a href="'+mailto+'" style="color:#F6F3EC">Send it by email instead</a>';}).then(function(){btn.disabled=false;});});
 })();
 </script>
-<script>(function(){var RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;if(RM||!('IntersectionObserver' in window))return;document.documentElement.classList.add('anim');
-var els=document.querySelectorAll('.ph,.sh,.card,.tw,.shot,.why li,.stats,.big,.ai');els.forEach(function(e){e.classList.add('rv');});
+<script>(function(){
+var bar=document.querySelector('.bar');addEventListener('scroll',function(){bar.classList.toggle('scrolled',scrollY>8);},{passive:true});
+var RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;if(RM||!('IntersectionObserver' in window))return;document.documentElement.classList.add('anim');
+var els=document.querySelectorAll('.ph,.sh,.card,.shot,.why li,.stats,.big,.ai,.one h2,.one .lead');els.forEach(function(e){e.classList.add('rv');});
+document.querySelectorAll('.plc .pl:nth-child(odd):not(.core),.why li:nth-child(2)').forEach(function(e){e.classList.add('d1');});document.querySelectorAll('.why li:nth-child(3)').forEach(function(e){e.classList.add('d2');});document.querySelectorAll('.why li:nth-child(4)').forEach(function(e){e.classList.add('d3');});
 var io=new IntersectionObserver(function(en){en.forEach(function(x){if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target);}});},{rootMargin:'0px 0px -6% 0px',threshold:.06});els.forEach(function(e){io.observe(e);});
-setTimeout(function(){els.forEach(function(e){var r=e.getBoundingClientRect();if(r.top<innerHeight)e.classList.add('in');});},60);})();</script>
+setTimeout(function(){els.forEach(function(e){if(e.getBoundingClientRect().top<innerHeight)e.classList.add('in');});},60);})();</script>
 </body>
 </html>
